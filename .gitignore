@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# LaTeX build files (sources and final PDFs are kept)
+rapport/*.aux
+rapport/*.log
+rapport/*.toc
+rapport/*.lof
+rapport/*.lot
+rapport/*.out
+rapport/*.fls
+rapport/*.fdb_latexmk
+rapport/*.xdv
+rapport/*.synctex.gz

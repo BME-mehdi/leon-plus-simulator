@@ -1,0 +1,1116 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{indentfirst}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{rotating}
+\usepackage{pdfpages}
+\usepackage{appendix}
+\usepackage{chngcntr}
+\usepackage{layout}
+\usepackage{tikz}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{french}
+\setotherlanguage{arabic}
+\newfontfamily\arabicfont[Script=Arabic]{Arial}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\leftmark}
+\fancyhead[R]{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter}{1em}{}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{1em}{}
+
+\renewcommand{\contentsname}{TABLE DES MATIÈRES}
+\renewcommand{\listfigurename}{LISTE DES FIGURES}
+\renewcommand{\listtablename}{LISTE DES TABLEAUX}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    filecolor=black,
+    urlcolor=black,
+    pdftitle={Conception et simulation d'un respirateur d'anesthésie},
+    pdfauthor={El Aissi Mehdi},
+    pdfsubject={Génie Biomédical},
+    pdfkeywords={respirateur d'anesthésie, simulation en boucle fermée, modélisation pneumatique, Python, Julia}
+}
+
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}}
+\graphicspath{{./}{../}{../lab_figures/}}
+
+\begin{document}
+
+% ====================== PAGE DE GARDE ======================
+\newgeometry{margin=1.5cm}
+\begin{titlepage}
+\thispagestyle{empty}
+
+\noindent
+\begin{minipage}[c]{0.26\textwidth}
+    \begin{minipage}[c]{1.6cm}
+        \includegraphics[height=1.8cm,width=1.6cm,keepaspectratio]{img1.png}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{\dimexpr\linewidth-1.7cm\relax}
+        \raggedright\scriptsize
+        \textbf{Institut Supérieur}\\
+        \textbf{des Technologies Médicales}\\
+        \textbf{de Tunis}
+    \end{minipage}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.46\textwidth}
+    \begin{minipage}[c]{1.6cm}
+        \centering\includegraphics[height=2.85cm,width=2.4cm,keepaspectratio]{img2.png}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{\dimexpr\linewidth-1.7cm\relax}
+        \centering\scriptsize
+        \begin{Arabic}
+        \textbf{الجمهورية التونسية} \\
+        \textbf{وزارة التعليم العالي والبحث العلمي}
+        \end{Arabic}\\
+        \vspace{0.1cm}
+        \textbf{Ministère de l'Enseignement Supérieur}\\
+        \textbf{et de la Recherche Scientifique}
+    \end{minipage}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.26\textwidth}
+    \begin{minipage}[c]{1.6cm}
+        \centering
+        \includegraphics[height=1.8cm,width=1.6cm,keepaspectratio]{img4.png}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{\dimexpr\linewidth-1.7cm\relax}
+        \raggedright\scriptsize
+        \begin{Arabic}
+        \textbf{جامعة تونس المنار}
+        \end{Arabic}\\
+        \textbf{Université Tunis}\\
+        \textbf{El Manar}
+    \end{minipage}
+\end{minipage}
+
+\vspace{0.2cm}
+{\color{blue!80!black} \rule{\linewidth}{1pt}}
+\vspace{0.3cm}
+
+\begin{center}
+    {\huge \textbf{Rapport de Stage d'été}} \\[0.5cm]
+
+    {\Large \textbf{Classe : Première année cycle ingénieur en génie biomédical
+    spécialité : Technologies Innovantes en Santé}} \\[0.8cm]
+
+    {\normalsize Présenté par} \\[0.2cm]
+    {\LARGE \textbf{El Aissi Mehdi}} \\[0.5cm]
+
+    \rule{0.9\linewidth}{0.5pt} \\[0.3cm]
+    {\large \textbf{Titre de stage :}} \\[0.3cm]
+    {\LARGE \textbf{Conception et simulation d'un respirateur d'anesthésie}} \\[0.3cm]
+    \rule{0.9\linewidth}{0.5pt} \\[0.6cm]
+
+    {\large \textbf{Entreprise d'accueil : \\
+    Centre d'Etudes Techniques de Maintenance Biomédicale et Hospitalière}} \\[0.3cm]
+    \includegraphics[height=3cm]{img3.png} \\[0.6cm]
+
+    {\large \textbf{Encadrant : M. Meftehi Sihem}} \\[0.8cm]
+
+    {\large \textbf{Période du stage :}} \\[0.3cm]
+\end{center}
+
+\noindent
+\begin{minipage}[t]{0.5\textwidth}
+    \vspace{0pt}
+    \textbf{Début : 01/06/2026}
+\end{minipage}
+\begin{minipage}[t]{0.5\textwidth}
+    \vspace{0pt}
+    \flushright
+    \textbf{Fin : 30/06/2026}
+\end{minipage}
+
+\vspace{0.8cm}
+
+\begin{flushright}
+    \textbf{\textit{Année Universitaire : 2025-2026}}
+\end{flushright}
+
+\vfill
+
+{\color{blue!80!black} \rule{\linewidth}{1pt}}
+\vspace{0.2cm}
+
+\noindent
+\begin{minipage}[t]{0.33\textwidth}
+    \raggedright
+    \small
+    140 Boulevard 9 Avril\\
+    Bab Souika, Tunisie 1006
+\end{minipage}\hfill
+\begin{minipage}[t]{0.33\textwidth}
+    \centering
+    \small
+    Tél. : 71 570 721 :\textarabic{الهاتف}\\
+    Fax : 71 570 701 :\textarabic{فاكس}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.33\textwidth}
+    \begin{flushright}
+    \small
+    \textarabic{140 شارع 9 أفريل}\\
+    \textarabic{باب سويقة، تونس 1006}
+    \end{flushright}
+\end{minipage}
+\end{titlepage}
+\restoregeometry
+
+% ====================== PAGE VIDE ======================
+\newpage
+\clearpage
+\thispagestyle{empty}
+\mbox{}
+\clearpage
+
+% ====================== REMERCIEMENTS ======================
+\chapter*{REMERCIEMENTS}
+\addcontentsline{toc}{chapter}{REMERCIEMENTS}
+\markboth{REMERCIEMENTS}{}
+
+\noindent\rule{\textwidth}{0.5pt}
+\vspace{1em}
+Je souhaite avant tout exprimer ma sincère gratitude à toutes les personnes qui ont contribué, de près ou de loin, à la réalisation de ce travail.
+
+Je tiens également à remercier chaleureusement \mbox{\textbf{M. Haythem ZIDI}}, Chef du service technique du dispositif médical chirurgical au CETEMBH, pour m'avoir accordé sa confiance en m'accueillant au sein de son établissement et en me permettant de contribuer à un projet aussi porteur de sens. Son engagement et sa vision ont été une source d'inspiration tout au long de ce projet.
+
+J'adresse mes sincères remerciements à \mbox{\textbf{Mme Sihem MEFTEHI}}, Ingénieure biomédicale au service technique du dispositif médical chirurgical au CETEMBH et mon encadrante professionnelle, pour ses précieux conseils, son écoute active et sa disponibilité permanente, qui ont permis à ce projet de se concrétiser dans les meilleures conditions. Ses compétences techniques et son accompagnement quotidien ont constitué un appui indispensable à la réussite de ce travail.
+
+J'exprime également ma profonde reconnaissance à \mbox{\textbf{Mme Fatouma BOUKADIDA}}, pour son soutien institutionnel et son rôle essentiel dans l'organisation et le suivi des stages. Son implication et son professionnalisme ont grandement facilité la progression de ce travail dans un cadre pédagogique clair et bien structuré.
+
+J'adresse mes remerciements les plus respectueux à \mbox{\textbf{Mme Sonia HMAIED}}, Directrice de l'Institut Supérieur des Technologies Médicales de Tunis, pour l'environnement de formation qu'elle contribue à bâtir au quotidien et pour la qualité du cadre pédagogique dans lequel ce travail a pu être mené.
+
+Enfin, je remercie l'ensemble des enseignants et du personnel de l'ISTMT pour la qualité de la formation dispensée, ainsi que toutes les personnes qui, par leur soutien moral ou technique, ont contribué à l'accomplissement de ce projet.
+\newpage
+
+% ====================== TABLE DES MATIÈRES ======================
+\tableofcontents
+\newpage
+
+% ====================== LISTE DES FIGURES ======================
+\listoffigures
+\addcontentsline{toc}{chapter}{LISTE DES FIGURES}
+\newpage
+
+% ====================== LISTE DES TABLEAUX ======================
+\listoftables
+\addcontentsline{toc}{chapter}{LISTE DES TABLEAUX}
+\newpage
+
+% ====================== LISTE DES ABREVIATIONS ======================
+\chapter*{LISTE DES ABREVIATIONS}
+\addcontentsline{toc}{chapter}{LISTE DES ABREVIATIONS}
+\markboth{LISTE DES ABREVIATIONS}{}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Abréviation} & \textbf{Définition} \\
+\hline
+\hline
+APL     & Valve de limitation de pression réglable (Adjustable Pressure Limiting) \\
+CAM     & Concentration Alvéolaire Minimale (MAC) \\
+CRF     & Capacité Résiduelle Fonctionnelle \\
+EDO     & Équation Différentielle Ordinaire \\
+etCO\textsubscript{2} & Fraction (ou pression) de CO\textsubscript{2} en fin d'expiration \\
+FiO\textsubscript{2} & Fraction Inspirée en Oxygène \\
+HITL    & Hardware‑in‑the‑Loop (prototypage virtuel en boucle matérielle) \\
+HLM     & Heart‑Lung Machine (mode circulation extracorporelle) \\
+IHM     & Interface Homme‑Machine \\
+PCV     & Ventilation Contrôlée en Pression (Pressure‑Controlled Ventilation) \\
+PEP     & Pression Expiratoire Positive (PEEP) \\
+PSV     & Ventilation en Aide Inspiratoire (Pressure Support Ventilation) \\
+RK4     & Méthode de Runge‑Kutta d'ordre 4 \\
+SIMV    & Ventilation Obligatoire Intermittente Synchronisée \\
+SIL     & Software‑in‑the‑Loop (micrologiciel et procédé simulés) \\
+VCV     & Ventilation Contrôlée en Volume (Volume‑Controlled Ventilation) \\
+VT, VTe & Volume courant (expiré) \\
+ZMQ     & ZeroMQ (bibliothèque de messagerie) \\
+\hline
+\end{tabular}
+\end{table}
+\newpage
+
+% ====================== INTRODUCTION GÉNÉRALE ======================
+\chapter*{INTRODUCTION GÉNÉRALE}
+\addcontentsline{toc}{chapter}{INTRODUCTION GÉNÉRALE}
+\markboth{INTRODUCTION GÉNÉRALE}{}
+
+Le respirateur d'anesthésie prend en charge la ventilation d'un patient dont la respiration est supprimée par les agents anesthésiques. C'est un équipement critique : une erreur de pression, de volume ou de composition des gaz peut léser le poumon ou priver le patient d'oxygène. Concevoir ou modifier un tel appareil pose donc un problème de méthode, puisqu'un nouvel algorithme de ventilation ne peut pas être essayé directement sur un patient.
+
+La simulation offre une réponse : un modèle mathématique de la machine et du patient permet d'essayer des réglages, des modes et des défauts sans aucun risque. Encore faut-il que ce modèle soit juste, ce qui suppose de le vérifier rigoureusement.
+
+C'est dans ce cadre que s'inscrit ce stage d'été, effectué du 1\textsuperscript{er} au 30 juin 2026 au Centre d'Études Techniques de Maintenance Biomédicale et Hospitalière (CETEMBH). Le projet confié consistait à concevoir et simuler un respirateur d'anesthésie inspiré de la station LEON PLUS : un moteur physique couplant le circuit d'anesthésie et le poumon du patient, un micrologiciel reproduisant les modes ventilatoires, et une interface reproduisant l'écran de l'appareil.
+
+Ce rapport s'organise en quatre chapitres. Le premier présente l'organisme d'accueil. Le deuxième expose le contexte médical et les fondements de la modélisation. Le troisième décrit la conception et la réalisation du simulateur. Le quatrième présente sa vérification, ses résultats et ses limites. Une conclusion générale dresse le bilan du stage et ouvre des perspectives.
+\newpage
+
+% ====================== CHAPITRE 1 : CETEMBH ======================
+\chapter{Introduction}
+
+Afin de mieux appréhender l'environnement professionnel dans lequel s'est déroulé ce stage, on présente dans ce chapitre le Centre des études Technique des Matériaux Biomédicaux et Hospitaliers (CETEMBH), ses missions, son organisation ainsi que ses principales activités.
+
+\section{Identification}
+
+Le CETEMBH est un organisme spécialisé dans l'ingénierie, le contrôle qualité, l'expertise et la maintenance des équipements biomédicaux et hospitaliers. Il joue un rôle essentiel dans l'évaluation et la garantie de la sécurité et de la performance des dispositifs médicaux utilisés dans les établissements de santé.
+
+Créé en 1960, le CETEMBH s'inscrit dans une démarche d'amélioration continue de la qualité des équipements biomédicaux en Tunisie, en mettant à disposition des compétences techniques.
+
+L'établissement est situé à Tunis, à l'adresse suivante : 140 Boulevard du 9 Avril, 1006 Bab Souika, Tunis, Tunisie.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{image2.png}
+    \caption{Centre des Études Technique des Matériaux Biomédicaux et Hospitaliers}
+    \label{fig:centre}
+\end{figure}
+
+\section{Missions}
+
+Ces activités constituent le cœur de son fonctionnement et permettent d'assurer ses objectifs dans le domaine biomédical et hospitalier.
+
+\subsection{Ingénierie}
+
+On distingue l'expertise, l'étude, l'évaluation et l'assistance technique. Cet activité désigne l'ensemble des interventions de conception, d'étude et d'adaptation des solutions techniques en fonction des besoins de l'établissement. Elle englobe l'analyse des équipements, la sélection des technologies adaptées, ainsi que l'optimisation des systèmes existants ainsi qu'inclue l'installation de nouveaux dispositifs, leur intégration dans l'environnement hospitalier ou industriel et la mise à jour des systèmes afin de répondre aux normes en vigueur.
+
+\subsection{Maintenance}
+
+Une procédure qui a pour but d'assurer le bon fonctionnement des différents dispositifs médicaux afin de garantir la sécurité des patients et des utilisateurs et la disponibilité des équipements dans le temps.
+
+On définit deux types principaux de maintenance:
+
+\begin{itemize}
+    \item \textbf{Maintenance préventive:} consiste à effectuer des interventions planifiées afin d'éviter les pannes, comme le nettoyage, les vérifications périodiques ou le remplacement de pièces usées.
+    \item \textbf{Maintenance curative:} dite aussi conditionnelle, vise à réparer ou remplacer les éléments défectueux pour rétablir le fonctionnement normal.
+\end{itemize}
+
+\subsection{Contrôle qualité}
+
+C'est les procédures permettant de vérifier que les équipements, services ou processus respectent les normes, les exigences réglementaires et les critères de performance définis. Il inclut des inspections, des tests, des mesures et des audits réguliers.
+
+\subsection{Formation}
+
+Le CETEMBH accueil chaque année des étudiants du domaine biomédicale pour effectuer leurs stages d'initialisation, d'ouvrier, de technicien ou encore des stages dans le cadre des projets de fin d'études. Il offre également des sessions de formations continues pour le personnel assurées par un cadre professionnelle avec des compétences élevées.
+
+\section{Structure organisationnelle}
+
+L'organigramme du CETEMBH est organisé autour de la direction générale, qui supervise l'ensemble des activités du centre. Il comprend deux pôles principaux : le service technique, chargé des activités d'ingénierie, d'études et de maintenance, et la commission administrative, responsable de la gestion administrative, financière, des ressources humaines et de la formation. Cette structure permet d'assurer une gestion efficace des missions techniques et administratives de l'établissement.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{image1.png}
+    \caption{Organigramme de la structure organisationnelle générale}
+    \label{fig:organigramme}
+\end{figure}
+
+Le CETEMBH est composé de plusieurs services spécialisés, chacun intervenant dans un domaine précis de la maintenance et de la gestion des équipements biomédicaux et hospitaliers. Le tableau suivant présente les principaux services ainsi que leurs missions respectives.
+
+\begin{table}[h]
+    \centering
+    \caption{Les services et leurs rôles du CETEMBH}
+    \label{tab:services}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.3\textwidth} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Service} & \textbf{Rôle} \\
+        \midrule
+        Maintenance des équipements d'imagerie médicale & Assure l'étude, l'installation et la maintenance des équipements d'imagerie médicale tels que les appareils de radiologie, d'échographie et de radiothérapie \\
+        \addlinespace
+        Thermique et traitement des eaux & Prend en charge l'étude et la maintenance des systèmes de stérilisation, de désinfection, de chauffage, de plomberie sanitaire, de climatisation, ainsi que des installations de traitement de l'eau et de l'air dans les structures hospitalières. \\
+        \addlinespace
+        Maintenance de matériels médico-chirurgicales & Assure le suivi technique et la maintenance des équipements utilisés en chirurgie, réanimation, anesthésie et dans les blocs opératoires. \\
+        \addlinespace
+        Électromécanique & Gère l'étude et la maintenance des équipements électromécaniques tels que les installations électriques, les groupes électrogènes, les monte-charges, ainsi que les équipements de cuisine et de buanderie. \\
+        \addlinespace
+        Maintenance des équipements de laboratoire & Réalise les différents interventions d'étude, de contrôle, d'expertise et de maintenance des équipements de laboratoire afin d'assurer leur fiabilité et leur bon fonctionnement. \\
+        \addlinespace
+        Programmation, méthode, analyse d'activités et contrôle & Assure la planification, le suivi et l'évaluation des activités du centre, tout en réalisant des audits et en supervisant la gestion du parc automobile. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+En conclusion, ce premier chapitre a permis de découvrir le CETEMBH, ses principales missions ainsi que son organisation interne. À travers la diversité de ses services et la complémentarité de ses activités, le centre occupe une place importante dans les domaines de l'ingénierie biomédicale, de la maintenance et du contrôle qualité. Cette structure multidisciplinaire lui permet de répondre efficacement aux différents besoins techniques qui lui sont confiés. Dans le chapitre suivant, nous présenterons le contexte médical et technique du projet confié au cours de ce stage : la simulation d'un respirateur d'anesthésie.
+\newpage
+
+% ====================== CHAPITRE 2 ======================
+\chapter{Contexte général et état de l'art}
+\label{chap:contexte}
+
+\section{Introduction}
+\label{sec:1.1}
+
+La pratique de l'anesthésie générale et de la réanimation repose, de manière presque absolue, sur des dispositifs de suppléance vitale capables de se substituer temporairement à des fonctions physiologiques essentielles. Parmi eux, le respirateur d'anesthésie occupe une place singulière : en prenant intégralement en charge la mécanique ventilatoire d'un patient dont l'autonomie respiratoire se trouve suspendue par les agents anesthésiques, il devient, l'espace d'une intervention, le seul garant d'une oxygénation et d'une épuration correctes du dioxyde de carbone. Cette responsabilité, aussi discrète soit-elle derrière l'écran d'une station de travail, place le respirateur au rang des équipements biomédicaux dont la conception ne tolère aucune approximation.
+
+C'est précisément cette exigence qui rend la conception de tels dispositifs si délicate. D'un côté, l'interaction entre la machine et le système thoraco-pulmonaire du patient obéit à des dynamiques physiologiques et mécaniques fortement non linéaires, où un écart de pression ou de volume en apparence modeste peut suffire à provoquer une lésion pulmonaire significative. De l'autre, toute tentative d'évaluer un nouvel algorithme de ventilation ou une nouvelle interface de pilotage se heurte à une limite éthique incontournable : ces stratégies ne sauraient être testées directement sur un patient réel sans l'exposer à un risque que rien ne justifie au stade du développement.
+
+C'est à l'intersection de la physiologie respiratoire, de la modélisation mathématique et du génie logiciel que se situe ce travail de mémoire. Son ambition est de concevoir et de mettre en œuvre une plateforme de simulation temps réel en boucle fermée, inspirée de la station d'anesthésie LEON PLUS \cite{leon_product,leon_datasheet} et le couplant dynamiquement aux réponses mécaniques d'un patient virtuel dont la respiration est elle-même décrite par un modèle physique.
+
+Pour poser les bases scientifiques et méthodologiques de cette réalisation, le présent chapitre s'attache d'abord à dresser un état des lieux du domaine. La section~\ref{sec:contexte_medical} revient sur les fondements de la physiologie respiratoire, sur les perturbations qu'induit l'anesthésie générale, puis sur les solutions techniques existantes et leurs limites. La section~\ref{sec:simulation_biomedicale} introduit ensuite les principes de la modélisation mathématique et de la simulation biomédicale ayant guidé la construction du prototype virtuel. La section~\ref{sec:pneumatique} approfondit la modélisation des circuits pneumatiques complexes et les garde-fous de sécurité qui en découlent. Les sections~\ref{sec:objectifs} et~\ref{sec:conclusion_chap1}, enfin, précisent les objectifs concrets de ce projet et referment ce chapitre en ouvrant la voie aux travaux de conception détaillés dans la suite du mémoire.
+
+\section{Contexte médical : Anesthésie et ventilation mécanique}
+\label{sec:contexte_medical}
+
+Avant d'envisager la conception d'un nouveau respirateur d'anesthésie, il convient de rappeler le terrain physiologique sur lequel cet appareil vient s'immiscer : celui d'un patient dont la respiration, naturellement autonome et finement régulée, se retrouve suspendue puis reprise en charge par une machine. Comprendre cette transition, ses conséquences mécaniques et les réponses technologiques qui lui ont été apportées au fil des décennies constitue le socle indispensable de ce travail.
+
+\subsection{Rappels d'anatomie et de physiologie respiratoire}
+
+Chez le sujet éveillé, la ventilation pulmonaire résulte d'un équilibre subtil entre plusieurs forces mécaniques et plusieurs territoires anatomiques dont la coordination reste, la plupart du temps, invisible et silencieuse. Cette discrétion physiologique explique en partie pourquoi les perturbations introduites par l'anesthésie sont si difficiles à anticiper : ce que le corps régule naturellement doit désormais être reproduit, voire imité, par une machine \cite{west_physiologie_respiratoire}.
+
+L'appareil respiratoire se divise classiquement en deux grands compartiments fonctionnels. Les \textbf{voies aériennes conductrices} — fosses nasales, pharynx, larynx, trachée, puis arborisation bronchique jusqu'aux bronchioles terminales — ne participent pas directement aux échanges gazeux ; elles acheminent l'air et le conditionnent, le réchauffant et l'humidifiant progressivement. Ce trajet, purement convectif, définit ce que l'on appelle l'\emph{espace mort anatomique}, c'est-à-dire le volume d'air qui, à chaque inspiration, ne participera à aucun échange gazeux utile. Vient ensuite la \textbf{zone alvéolaire}, véritable interface d'échange où l'air inspiré entre en contact, à travers une membrane de quelques microns d'épaisseur, avec le sang capillaire pulmonaire. C'est à ce niveau que s'opèrent la diffusion de l'oxygène vers le sang et celle du dioxyde de carbone en sens inverse, selon des gradients de pression partielle que la ventilation et la perfusion doivent maintenir en permanence.
+
+Cette dernière remarque introduit une notion centrale pour la suite de ce mémoire : celle du \textbf{rapport ventilation/perfusion}, souvent noté $\dot{V}/\dot{Q}$. Pour qu'un échange gazeux soit efficace, il ne suffit pas qu'une alvéole soit ventilée ; encore faut-il qu'elle soit également perfusée par la circulation pulmonaire, et ce dans des proportions cohérentes. Chez le sujet sain et debout, ce rapport varie déjà selon la position dans le poumon, du fait de la gravité, mais reste globalement optimisé par des mécanismes de régulation locale, notamment la vasoconstriction hypoxique \cite{hedenstierna_gas_exchange}. Nous verrons que cet équilibre, encore une fois, se trouve profondément bouleversé sous anesthésie.
+
+La mécanique ventilatoire proprement dite repose quant à elle sur des propriétés physiques du système thoraco-pulmonaire qu'il est essentiel de définir avec précision, car ce sont elles que tout respirateur cherche, en définitive, à respecter ou à compenser. Le thorax et le poumon se comportent, ensemble, comme un système élastique : à l'inspiration, les muscles inspiratoires — diaphragme en tête — déforment cette structure et emmagasinent une énergie potentielle qui sera restituée passivement lors de l'expiration, grâce au \textbf{retour élastique} du parenchyme pulmonaire. La facilité avec laquelle ce système se laisse distendre pour un incrément donné de pression définit la \textbf{compliance}, exprimée en millilitres par centimètre d'eau ; une compliance basse signale un poumon ou une cage thoracique rigides, tandis qu'une compliance élevée traduit une distensibilité excessive. À cette élasticité s'oppose la \textbf{résistance des voies aériennes}, qui dépend principalement du calibre bronchique et du régime d'écoulement de l'air, laminaire ou turbulent selon les zones. Ensemble, compliance et résistance déterminent la \emph{constante de temps} du système respiratoire, c'est-à-dire la rapidité avec laquelle un volume d'air peut être mobilisé pour une pression motrice donnée.
+
+Deux volumes méritent enfin d'être rappelés, car ils reviendront constamment dans les chapitres consacrés à la conception technique. Le \textbf{volume courant} désigne le volume d'air mobilisé à chaque cycle respiratoire normal, tandis que la \textbf{capacité résiduelle fonctionnelle} (CRF) correspond au volume d'air restant dans les poumons en fin d'expiration passive, lorsque les forces de rétraction élastique du poumon et de la cage thoracique s'équilibrent exactement. Cette CRF joue un rôle de réservoir tampon en oxygène entre deux cycles respiratoires et constitue, comme nous le verrons, l'un des premiers paramètres à s'effondrer lors de l'induction anesthésique.
+
+Le volume courant $V_T$ et la fréquence $f_R$ ne disent cependant pas, à eux seuls, quelle part du gaz participe aux échanges. Pour des cycles comparables, la ventilation minute et la ventilation alvéolaire s'écrivent
+\begin{equation}
+    \dot V_E = f_R\,V_T, \qquad \dot V_A = f_R\,(V_T - V_D),
+    \label{eq:ventilation_alveolaire}
+\end{equation}
+où $V_D$ est le volume d'espace mort (anatomique, physiologique, et instrumental pour les raccords placés entre la pièce en Y et le patient). À ventilation minute identique, une augmentation de l'espace mort diminue la ventilation alvéolaire : volume courant et fréquence doivent donc être interprétés ensemble.
+
+Au lit du patient, la mécanique respiratoire se lit sur les pressions. La \textbf{pression de crête} est la pression maximale pendant l'insufflation ; la \textbf{pression de plateau}, mesurée pendant une pause inspiratoire à débit nul, ne reflète que la composante élastique. Chez un patient passif et sans fuite, leur différence renseigne sur la résistance, et la \textbf{pression motrice} $\Delta P = P_{plat} - PEP_{tot}$ donne la compliance $C_{rs} \simeq V_T/\Delta P$. L'analyse conjointe du volume, de la pression de plateau, de la PEP et de l'auto-PEP fait partie des recommandations pour l'évaluation d'un patient ventilé \cite{aarc2024}.
+
+Un exemple chiffré fixe les ordres de grandeur. Avec $C_{rs} = 50$~mL/cmH\textsubscript{2}O et $R_{rs} = 5$~cmH\textsubscript{2}O·s/L, la constante de temps vaut $\tau = R_{rs}C_{rs} = 0{,}25$~s. Un volume de 500~mL au-dessus d'un équilibre à 5~cmH\textsubscript{2}O correspond à une pression élastique de 10~cmH\textsubscript{2}O ; avec un débit de 0,5~L/s, la composante résistive ajoute 2,5~cmH\textsubscript{2}O. Le modèle idéal prévoit donc 17,5~cmH\textsubscript{2}O de pression de crête et 15~cmH\textsubscript{2}O de plateau. Ces valeurs illustrent l'équation ; ce ne sont ni des résultats expérimentaux ni une prescription. Elles montrent aussi qu'une résistance élevée ralentit la vidange : si le temps expiratoire devient trop court devant $\tau$, l'expiration reste incomplète.
+
+C'est précisément parce que chacun de ces équilibres — élastique, résistif, gazeux — repose sur une régulation active et largement automatique que leur suppression brutale par l'anesthésie générale entraîne des conséquences mécaniques si importantes, qu'il convient à présent d'examiner en détail.
+
+\subsection{Impact de l'anesthésie sur la dynamique ventilatoire}
+
+L'induction de l'anesthésie générale ne se contente pas d'abolir la conscience et la douleur : elle désorganise, souvent dès les premières minutes, l'ensemble des équilibres mécaniques décrits précédemment. Le passage en position \emph{décubitus dorsal} (patient allongé sur le dos), à lui seul, modifie déjà la répartition des pressions abdominales sur le diaphragme et tend à réduire la CRF de manière significative. Cette réduction s'aggrave encore sous l'effet des agents anesthésiques, qui diminuent le tonus des muscles inspiratoires accessoires et abolissent progressivement toute contribution ventilatoire active du patient \cite{brismar_atelectasis}.
+
+La conséquence la plus documentée de cette chute de la CRF est la formation d'\textbf{atélectasies}, c'est-à-dire de zones pulmonaires affaissées où les alvéoles, privées de volume suffisant pour rester ouvertes, se collabent purement et simplement. Ces zones, mal ou plus du tout ventilées, continuent pourtant à être perfusées : le rapport $\dot{V}/\dot{Q}$ décrit plus haut s'en trouve profondément altéré, créant de véritables shunts intrapulmonaires qui expliquent une part importante des hypoxémies observées en anesthésie, y compris chez des patients par ailleurs sains \cite{hedenstierna_atelectasis_2000}.
+
+Parallèlement, la compliance du système respiratoire diminue elle aussi, sous l'effet conjugué de la perte de tonus de la paroi thoracique et de la réduction du volume pulmonaire déjà évoquée. Les \textbf{curares}, largement utilisés pour faciliter l'intubation et la chirurgie, accentuent ce phénomène en supprimant tout tonus musculaire résiduel, tandis que certains agents peuvent également favoriser une forme de \emph{bronchoconstriction}, augmentant d'autant la résistance des voies aériennes. À cela s'ajoutent des facteurs proprement techniques : le simple fait d'intuber le patient, d'interposer un filtre, un circuit ou une sonde de calibre réduit, introduit une résistance supplémentaire qui, bien que modeste isolément, peut devenir significative chez un patient déjà fragilisé.
+
+Un autre effet majeur de l'anesthésie concerne la réponse ventilatoire au dioxyde de carbone. Chez le sujet éveillé, une élévation même modeste de la pression partielle de CO\textsubscript{2} artériel déclenche une augmentation rapide de la ventilation minute, via les chémorécepteurs centraux et périphériques. Sous anesthésie, cette réponse est \emph{émoussée}, voire abolie à forte dose, ce qui explique la nécessité absolue d'une ventilation mécanique de suppléance dès lors que la profondeur anesthésique dépasse un certain seuil : le patient, livré à lui-même, ne compenserait plus une hypoventilation même sévère.
+
+C'est dans ce contexte que le clinicien doit choisir, ou plus exactement que le respirateur doit permettre de choisir, entre différents modes ventilatoires. En \textbf{ventilation contrôlée en volume} (VCV), l'appareil délivre un volume courant fixé à l'avance, quelle que soit la pression nécessaire pour l'atteindre ; cette approche garantit la constance des échanges gazeux mais expose, chez un patient à faible compliance, à des pressions d'insufflation potentiellement délétères. À l'inverse, la \textbf{ventilation contrôlée en pression} (PCV) fixe un plateau de pression et laisse le volume délivré varier en fonction de la mécanique pulmonaire instantanée, ce qui protège davantage des barotraumatismes mais rend le volume courant réellement délivré plus incertain, notamment en cas de fuite ou de variation rapide de la compliance. Le choix du circuit — ouvert, semi-fermé ou fermé, avec ou sans réinhalation partielle des gaz expirés à travers un absorbeur de CO\textsubscript{2} — influence lui aussi la stabilité de la ventilation et la consommation de gaz frais et d'agents halogénés.
+
+L'ensemble de ces perturbations expose à des complications bien identifiées : \textbf{hypoxémie} liée aux atélectasies et aux shunts, \textbf{barotraumatisme} lorsque des pressions excessives distendent des zones pulmonaires déjà fragilisées, et \textbf{volotraumatisme} lorsque des volumes trop importants sont insufflés dans un poumon hétérogène, où certaines unités reçoivent proportionnellement bien plus d'air que d'autres. C'est précisément la nécessité de naviguer entre ces écueils — assurer une oxygénation suffisante sans léser mécaniquement le parenchyme — qui a progressivement façonné la conception des respirateurs d'anesthésie modernes, dont il convient à présent de dresser le panorama.
+
+\subsection{Solutions existantes : Les respirateurs d'anesthésie}
+
+Les premiers dispositifs destinés à administrer un mélange gazeux anesthésique remontent au milieu du XIX\textsuperscript{e} siècle et reposaient sur des principes purement pneumatiques, sans aucune assistance ventilatoire active : le patient respirait spontanément à travers un masque relié à une source de gaz. Ce n'est qu'avec la généralisation de la curarisation, au cours du XX\textsuperscript{e} siècle, que la nécessité d'une ventilation mécanique intégrée s'est imposée, transformant progressivement le simple appareil d'anesthésie en une véritable \emph{station de travail} \cite{eisenkraft_evolution_anesthesia}.
+
+Un respirateur d'anesthésie moderne s'organise aujourd'hui autour de plusieurs blocs fonctionnels étroitement imbriqués. Le premier concerne l'\textbf{apport en gaz frais} : mélange précisément dosé d'oxygène, éventuellement de protoxyde d'azote ou d'air, et de vapeurs anesthésiques halogénées délivrées par un vaporisateur calibré. Ce mélange alimente un \textbf{circuit d'anesthésie}, le plus souvent de type circulaire, dans lequel les gaz expirés par le patient sont partiellement réinhalés après avoir traversé un \textbf{absorbeur de dioxyde de carbone}, généralement à base de chaux sodée. Ce dispositif de réinhalation partielle permet de réduire considérablement la consommation de gaz frais et d'agents anesthésiques, tout en conservant une partie de la chaleur et de l'humidité des gaz expirés — un avantage non négligeable pour le confort thermique du patient au cours d'interventions prolongées.
+
+Le cœur mécanique du dispositif reste néanmoins le \textbf{ventilateur} proprement dit, chargé de générer le débit et la pression nécessaires à l'insufflation. Deux grandes familles technologiques coexistent aujourd'hui. Les systèmes à \textbf{soufflet} (bellows), historiquement dominants, utilisent une chambre pressurisée par un gaz moteur pour comprimer un soufflet contenant le mélange à délivrer au patient ; simples et robustes, ils restent néanmoins tributaires d'une alimentation en gaz comprimé. Les systèmes à \textbf{piston}, plus récents, entraînent directement le gaz par un moteur électrique, ce qui offre un contrôle plus fin des débits instantanés et facilite l'intégration de modes ventilatoires sophistiqués, au prix d'une complexité électromécanique accrue.
+
+Sur cette base mécanique viennent se greffer les différents modes ventilatoires déjà évoqués — VCV et PCV — auxquels s'ajoutent des variantes destinées à faciliter la transition entre ventilation contrôlée et reprise de l'autonomie respiratoire, telles que la \textbf{ventilation obligatoire intermittente synchronisée} (VOIS, ou SIMV en anglais) et l'\textbf{aide inspiratoire} (pressure support), qui accompagne les efforts spontanés du patient sans les remplacer intégralement. Ces modes hybrides trouvent naturellement leur place en fin d'intervention, lorsque la profondeur anesthésique diminue et que le patient recommence à initier ses propres cycles respiratoires.
+
+Aucun de ces mécanismes ne serait toutefois exploitable en toute sécurité sans un ensemble de capteurs et d'afficheurs permettant au clinicien de suivre, en temps réel, l'état ventilatoire du patient. La \textbf{capnographie}, qui mesure la concentration de CO\textsubscript{2} dans les gaz expirés cycle après cycle, reste probablement l'outil de surveillance le plus informatif : elle renseigne à la fois sur l'adéquation de la ventilation, sur la perméabilité des voies aériennes et, indirectement, sur l'état circulatoire du patient. À cela s'ajoutent la \textbf{spirométrie}, qui affiche volumes et débits sous forme de courbes et de boucles pression-volume, ainsi que la surveillance continue de la \textbf{pression des voies aériennes}, essentielle pour détecter précocement toute dérive vers des régimes de pression potentiellement traumatiques. Les standards de l'ASA prévoient notamment l'analyse de l'oxygène dans le circuit, l'évaluation continue de la ventilation, la surveillance du CO\textsubscript{2} expiré et la détection des déconnexions sous ventilation mécanique \cite{asa_monitoring}. Une sécurité anti-hypoxie au niveau du mélangeur ne dispense d'ailleurs pas de cette mesure : la réinhalation, la consommation d'oxygène par le patient et les fuites modifient la concentration réellement inspirée.
+
+Les réglages eux-mêmes relèvent de la \textbf{ventilation protectrice}, qui cherche à limiter les contraintes mécaniques tout en maintenant des échanges gazeux suffisants. Les volumes courants y sont rapportés au poids prédit, et non au poids réel. Les essais cliniques montrent qu'il n'existe pas de réglage universel. L'essai IMPROVE a montré, chez des adultes à risque intermédiaire ou élevé opérés en chirurgie abdominale majeure, un bénéfice d'une stratégie associant faibles volumes courants, PEP et manœuvres de recrutement \cite{futier2013} ; l'intervention étant combinée, ce bénéfice ne peut pas être attribué à un seul réglage. Dans l'essai PROVHILO, une PEP élevée associée à des manœuvres de recrutement n'a pas réduit les complications pulmonaires et a augmenté les épisodes d'hypotension \cite{provhilo2014}. Ces résultats justifient un outil qui permette d'explorer les compromis plutôt que de chercher une valeur optimale unique.
+
+Ce panorama révèle une évolution constante, guidée par la volonté de mieux répondre aux perturbations physiologiques décrites en 2.2.2 : réduire les atélectasies par des manœuvres de recrutement intégrées, limiter les pressions de crête grâce à des modes en pression mieux régulés, adapter le circuit pour préserver la chaleur et l'humidité. Ces avancées, réelles, ne doivent cependant pas masquer les limites structurelles qui persistent dans la conception même de ces appareils — limites qu'il convient à présent d'examiner avec un regard critique, car ce sont précisément elles qui justifient la démarche de conception développée dans la suite de ce mémoire.
+
+\subsection{Limites et défis des systèmes de ventilation actuels}
+
+Malgré les progrès technologiques considérables accomplis depuis les premiers ventilateurs pneumatiques, les respirateurs d'anesthésie actuels demeurent confrontés à des limites structurelles qui touchent aussi bien à leur architecture de contrôle qu'à leur adaptabilité clinique. La première, et sans doute la plus fondamentale, tient à l'absence d'une véritable \textbf{boucle de rétroaction fermée} capable d'ajuster en continu les paramètres ventilatoires à la mécanique pulmonaire réelle et évolutive du patient. La plupart des appareils actuels fonctionnent selon des consignes fixées a priori par le clinicien — volume cible, pression plateau, fréquence — sans réellement \emph{apprendre} de la réponse du patient cycle après cycle, alors même que la compliance et la résistance peuvent varier rapidement au cours d'une intervention, par exemple lors de l'insufflation péritonéale en chirurgie laparoscopique \cite{fahy_lung_mechanics_2000}.
+
+Cette rigidité relative devient particulièrement problématique dans les situations de \textbf{faible compliance pulmonaire}, qu'il s'agisse de patients obèses, de sujets présentant un syndrome de détresse respiratoire aiguë, ou justement de contextes chirurgicaux laparoscopiques où le pneumopéritoine comprime le diaphragme. Dans ces situations, la délivrance précise du volume courant devient délicate : un mode en volume risque de générer des pressions excessives, tandis qu'un mode en pression peut, à l'inverse, ne délivrer qu'un volume insuffisant si la compliance se dégrade brutalement. Malgré l'adoption progressive de stratégies dites \emph{protectrices}, reposant sur de faibles volumes courants rapportés au poids idéal et sur une pression expiratoire positive adaptée, le risque de \textbf{lésion pulmonaire induite par la ventilation} n'est jamais totalement éliminé, notamment lorsque la répartition régionale de l'aération pulmonaire reste hétérogène.
+
+Les populations \textbf{pédiatriques et néonatales} constituent un autre point de fragilité majeur. Les volumes courants concernés, parfois inférieurs à dix millilitres chez le nouveau-né, exigent une précision de délivrance que de nombreux appareils, initialement conçus pour l'adulte, peinent à garantir sans algorithmes de compensation spécifiques. La compressibilité du gaz dans le circuit, négligeable chez l'adulte, devient alors une source d'erreur proportionnellement bien plus importante, tout comme les fuites autour de sondes non ballonnées, fréquemment utilisées chez le très jeune enfant.
+
+À ces limites proprement physiologiques s'ajoutent des contraintes plus pratiques. L'\textbf{encombrement} et la complexité des circuits actuels, avec leurs multiples tubulures, valves et capteurs, compliquent à la fois la maintenance et la formation du personnel, tout en multipliant les points de défaillance potentiels. Dans les \textbf{contextes à ressources limitées}, cette complexité devient un obstacle presque rédhibitoire : l'absence d'alimentation électrique stable, de gaz comprimé fiable ou de personnel technique qualifié rend l'usage de nombreux respirateurs modernes difficilement envisageable, alors même que les besoins en ventilation contrôlée y sont, paradoxalement, tout aussi réels.
+
+Enfin, plusieurs besoins émergents restent aujourd'hui insuffisamment couverts par l'offre technologique existante. Le \textbf{sevrage automatisé} de la ventilation, qui consisterait à ajuster progressivement et de façon autonome le niveau d'assistance à mesure que le patient recouvre sa ventilation spontanée, demeure largement expérimental. L'intégration de l'\textbf{intelligence artificielle}, capable d'exploiter en temps réel les données de capnographie, de spirométrie et de mécanique respiratoire pour anticiper plutôt que simplement réagir, ouvre des perspectives prometteuses mais encore peu exploitées en pratique clinique courante. De même, le recours à des \textbf{modèles physiologiques personnalisés}, construits à partir des caractéristiques propres à chaque patient plutôt que de valeurs moyennes de population, pourrait permettre d'anticiper la réponse ventilatoire avant même qu'une dérive clinique ne soit détectée.
+
+C'est précisément ces lacunes — rigidité des boucles de contrôle, précision insuffisante dans les situations extrêmes de compliance, complexité inadaptée à certains contextes cliniques et sous-exploitation des outils de modélisation moderne — qui motivent la conception d'un nouveau respirateur d'anesthésie, dont les objectifs et l'architecture générale seront détaillés dans la section suivante.
+
+\section{Aperçu général de la simulation des systèmes biomédicaux}
+\label{sec:simulation_biomedicale}
+
+Les limites identifiées à la section précédente — contrôle en boucle ouverte, imprécision dans les régimes de faible compliance, difficulté à valider de nouveaux algorithmes sans exposer le patient à un risque réel — posent une question méthodologique avant même de poser une question technique : comment concevoir, tester et affiner un nouveau respirateur d'anesthésie sans devoir le confronter prématurément, au stade du développement algorithmique, à un patient réel ? C'est précisément pour répondre à cette exigence qu'a été développé le simulateur présenté dans ce mémoire, un environnement de \textbf{prototypage virtuel en boucle fermée} inspiré de la station d'anesthésie \textbf{LEON PLUS}. Il faut préciser le statut de ce prototype. Le micrologiciel et le procédé y sont tous deux simulés : il s'agit d'une démarche \emph{Software-in-the-Loop} (SIL). Une configuration \emph{Hardware-in-the-Loop} (HIL ou HITL) suppose qu'un contrôleur matériel réel, avec ses interfaces, soit introduit dans la boucle face à un procédé simulé en temps réel \cite{mathworks_hil} ; exécuter deux programmes sur un ordinateur ne suffit pas à la constituer. Le simulateur a toutefois été conçu pour y conduire : le micrologiciel ne communique avec le modèle qu'à travers des interfaces de capteurs et d'actionneurs, qu'un banc matériel pourrait remplacer. Contrairement à une simple animation de courbes précalculées, ce simulateur fait tourner en continu un moteur physique temps réel, capable de synchroniser, cycle après cycle, l'assistance ventilatoire délivrée par l'appareil virtuel avec les efforts respiratoires spontanés d'un patient lui-même simulé. Une première version rejouait comme « effort » un signal d'impédance thoracique issu du jeu \emph{MIMIC PERform} \cite{mimic_perform}, dérivé de la base MIMIC \cite{ref_mimic_iii} ; ce signal n'étant pas une pression musculaire, il a été abandonné au profit d'un effort musculaire décrit explicitement, comme le détaille le chapitre~\ref{chap:conception}. Avant de décrire l'architecture logicielle de cet outil et les bénéfices qu'il apporte à la démarche d'ingénierie, il convient d'en exposer les fondements mathématiques et physiques.
+
+\subsection{Principes de la modélisation mathématique et physique}
+
+Simuler un respirateur d'anesthésie suppose, en premier lieu, de représenter mathématiquement les deux systèmes physiques qui interagissent à chaque cycle respiratoire : le poumon du patient et l'appareil lui-même. Le poumon, dans sa version simplifiée retenue pour ce simulateur, est modélisé par deux grandeurs déjà rencontrées à la section 2.2 : une \textbf{compliance statique} ($C_{lung}$), qui traduit la distensibilité du système thoraco-pulmonaire, et une \textbf{résistance des voies aériennes} ($R_{aw}$), qui s'oppose à l'écoulement du gaz. Ces deux paramètres suffisent, dans un modèle à un seul compartiment, à relier la pression appliquée au système au volume et au débit qui en résultent, selon une équation différentielle simple mais dont la richesse de comportement, une fois couplée à un patient actif, se révèle immédiatement.
+
+Car le poumon simulé n'est pas un simple élément passif : il \emph{respire}. Les efforts respiratoires spontanés du patient virtuel sont introduits sous la forme d'une \textbf{pression musculaire} $P_{mus}$ (positive dans le sens inspiratoire, exprimée en cmH\textsubscript{2}O), qui vient s'ajouter à la pression imposée par le respirateur et modifie ainsi, en temps réel, la dynamique du système. C'est cette pression musculaire, précisément, qui permet de reproduire des phénomènes aussi cliniquement importants que les \emph{asynchronies patient-ventilateur}, lorsque l'effort du patient et l'assistance de la machine ne s'accordent pas parfaitement dans le temps.
+
+Du côté de l'appareil, le respirateur — soufflet, valves de régulation, mélangeur de gaz — est représenté comme un système capable de pousser un volume de gaz proportionnellement au gradient de pression qu'il génère, rapporté à la résistance rencontrée sur son trajet, selon la relation classique $\Delta P / R$. Le couplage entre ces deux sous-systèmes, patient et machine, aboutit à un ensemble d'\textbf{équations différentielles ordinaires} (EDO), ancrées dans les principes de la mécanique des fluides et de la physiologie respiratoire, dont les variables d'état — pression, débit, volume, ainsi que les fractions molaires des différents gaz en présence — évoluent continûment au fil du cycle ventilatoire.
+
+Reste à résoudre ces équations, ce qui suppose de les discrétiser dans le temps. La résolution s'appuie sur des schémas d'intégration numérique éprouvés, allant du simple schéma d'\textbf{Euler} explicite aux méthodes d'ordre supérieur telles que \textbf{Runge-Kutta d'ordre 4} (RK4) ou le schéma implicite de \textbf{Radau}, mieux adapté aux systèmes dits raides, où certaines dynamiques évoluent beaucoup plus rapidement que d'autres \cite{ref_ode_solvers}. Dans le simulateur LEON PLUS, le schéma retenu par défaut est \textbf{RK4 à pas fixe}, avec un pas de \textbf{2,5~ms} ; Euler et les méthodes de \texttt{scipy.integrate.solve\_ivp} (dont Radau et LSODA) restent sélectionnables, notamment pour d'éventuelles extensions plus raides du modèle. Le choix du pas n'est pas arbitraire : les constantes de temps les plus rapides du système, formées par la compliance des tuyaux et les résistances des branches inspiratoire et expiratoire, sont de l'ordre de 4 à 10~ms. Avec un pas de 5~ms, l'erreur atteint 0,65~cmH\textsubscript{2}O juste après une commutation de valve, contre moins de 0,02~cmH\textsubscript{2}O avec 2,5~ms, ce qui reste compatible avec une exécution en temps réel. C'est cette granularité temporelle, combinée à la richesse du couplage patient-machine, qui donne au simulateur sa capacité à reproduire fidèlement des comportements physiologiques complexes — une fidélité qui, pour être exploitable, doit néanmoins reposer sur une architecture logicielle capable de l'orchestrer sans compromis sur la performance.
+
+\subsection{Outils de simulation et modélisation par schémas-blocs}
+
+Traduire ces équations en un simulateur fonctionnel exige une organisation logicielle où chaque composant physique trouve un équivalent logiciel clairement identifié. Le simulateur adopte pour cela une \textbf{architecture orientée objets et organisée en schémas-blocs}, dans laquelle des entités telles que \texttt{PatientLung}, \texttt{VentilatorBellows} ou encore \texttt{AnesthesiaMachinePlant} s'interconnectent comme le feraient les blocs d'un schéma fonctionnel classique, chacun encapsulant son propre état et ses propres équations, et échangeant avec ses voisins des grandeurs physiques bien définies — pressions, débits, volumes. Cette modularité, héritée des pratiques de modélisation des systèmes dynamiques complexes, permet de faire évoluer un composant, par exemple pour affiner le modèle du soufflet, sans remettre en cause l'ensemble de l'édifice \cite{ref_block_diagram_modeling}.
+
+Cette architecture repose par ailleurs sur un \textbf{patron de conception médiateur} (\emph{mediator pattern}), qui isole soigneusement les calculs mathématiques intensifs de l'interface graphique chargée de les afficher. Ce choix n'est pas anodin : il garantit que la boucle de calcul physique, qui doit tourner sans interruption ni retard pour rester fidèle à la réalité temporelle du phénomène simulé, ne soit jamais ralentie par les aléas du rendu graphique, et réciproquement que l'interface reste fluide même lorsque la charge de calcul augmente.
+
+Concrètement, cette séparation se traduit par une \textbf{architecture hybride multi-processus}. D'un côté, un moteur d'intégration numérique écrit en Python et appuyé sur les bibliothèques scientifiques SciPy et NumPy. Il est doublé d'un moteur équivalent en \textbf{Julia}, accessible comme serveur de calcul et vérifié pour donner les mêmes résultats que la version Python. En pratique, le moteur Python intégré au processus suffit : il calcule environ dix fois plus vite que le temps réel. C'est donc lui qu'utilise l'interface, le serveur Julia restant une alternative éprouvée. De l'autre côté, l'\textbf{interface homme-machine} (IHM) reproduit avec une fidélité quasi pixel pour pixel l'écran tactile de la station LEON PLUS ; développée avec PyQt et PyQt6, elle s'appuie sur la bibliothèque PyQtGraph pour afficher, à une fréquence de rafraîchissement de 30 hertz, les courbes de pression, de débit et de volume que tout anesthésiste reconnaîtrait instantanément.
+
+La communication avec le moteur Julia s'appuie sur une architecture client-serveur de type requête/réponse bâtie autour de \textbf{ZeroMQ} (ZMQ), une bibliothèque de messagerie légère, associée à une sérialisation au format JSON. Un pas de calcul à travers ZMQ, aller-retour compris, coûte entre 0,2 et 0,8~ms, ce qui reste bien en deçà du pas de 2,5~ms et donc compatible avec le temps réel. L'ensemble de ce dispositif est cadencé par une \textbf{horloge maîtresse} qui impose au simulateur un rythme de trente images par seconde, garantissant une cohérence temporelle stricte entre le calcul physique sous-jacent et ce qui en est effectivement restitué à l'écran.
+
+Cette architecture, aussi rigoureuse soit-elle sur le plan logiciel, ne prendrait tout son sens que si elle se traduisait, sur le terrain de l'ingénierie médicale, par des bénéfices concrets et mesurables — c'est précisément ce que la section suivante s'attache à démontrer.
+
+\subsection{Intérêt et avantages du prototypage virtuel en ingénierie médicale}
+
+Le premier bénéfice, sans doute le plus immédiatement perceptible, tient à la \textbf{sécurité et à la validation éthique} des algorithmes développés. Un simulateur permet de soumettre les différents modes de ventilation — contrôlé en volume (VCV), contrôlé en pression (PCV), aide inspiratoire (PSV) ou ventilation obligatoire intermittente synchronisée (SIMV) — à des scénarios cliniques extrêmes, y compris des situations volontairement provoquées d'asynchronies patient-ventilateur ou de dégradation brutale de la compliance pulmonaire, sans qu'aucun risque ne pèse sur un patient réel. Cette possibilité de tester, y compris jusqu'à l'échec, des configurations que l'on ne s'autoriserait jamais à explorer en conditions cliniques réelles, constitue un apport méthodologique considérable pour l'ingénierie biomédicale \cite{ref_HITL}.
+
+Ce bénéfice se trouve renforcé par un second atout : la \textbf{reproductibilité}. Chaque scénario est entièrement défini par des paramètres explicites (résistance, compliance, non-linéarité élastique, amplitude et fréquence de l'effort musculaire, réglages du ventilateur, défauts injectés), et le même scénario redonne exactement les mêmes courbes. Il devient ainsi possible de faire varier un seul paramètre à la fois et d'en mesurer l'effet, ce qu'aucun essai clinique ne permet. Cette maîtrise a toutefois un prix : un patient défini par des paramètres reste un patient modèle, dont la ressemblance avec un patient réel doit encore être établie expérimentalement (voir chapitre~\ref{chap:resultats}).
+
+Enfin, le troisième avantage dépasse le strict cadre du développement algorithmique pour toucher à l'\textbf{ergonomie et à la formation}. Parce que l'interface homme-machine du simulateur reproduit fidèlement, jusque dans le moindre débitmètre électronique et le moindre contrôle tactile, celle de la station LEON PLUS réelle, elle constitue un terrain d'évaluation idéal pour les questions d'ergonomie et d'expérience utilisateur, bien avant qu'un seul prototype physique n'ait été assemblé. Ce même outil, une fois ses qualités de fidélité établies, peut également servir d'\textbf{environnement de formation immersif}, permettant au personnel clinique de se familiariser avec les commandes et les comportements de l'appareil dans un cadre totalement dénué de risque, avant toute prise en main de la machine physique.
+
+C'est donc bien cette combinaison — sécurité de la validation, exigence de la confrontation à des données réelles, et fidélité de l'interface au service de l'ergonomie et de la formation — qui fait du prototypage virtuel bien davantage qu'un simple outil de vérification a posteriori : un véritable espace d'expérimentation où peuvent naître et être éprouvées les solutions techniques — à commencer par la modélisation fine des circuits pneumatiques, objet de la section suivante.
+
+\section{Conception et modélisation des systèmes pneumatiques complexes}
+\label{sec:pneumatique}
+
+Derrière son apparence de console médicale, la station d'anesthésie dissimule en réalité un \textbf{réseau pneumatique} d'une remarquable sophistication, dont la fonction se résume, du moins en première analyse, à doser, mélanger et acheminer des gaz jusqu'au patient. Reproduire fidèlement ce réseau dans l'environnement de simulation présenté à la section 2.3 suppose de traiter chacun de ses composants physiques — mélangeur de gaz frais, vaporisateur d'agent halogéné, soufflet, valves inspiratoire et expiratoire, pièce en Y reliant le circuit au patient — comme autant de nœuds d'un circuit de dynamique des fluides, connectés les uns aux autres par des lois physiques précises plutôt que par de simples approximations empiriques \cite{ref_pneumatic_model}.
+
+Cette granularité de modélisation repose sur la résolution, en temps continu, de plusieurs lois de conservation. D'une part, des \textbf{bilans de masse} assurent le suivi rigoureux des fractions molaires de chacun des gaz en présence — oxygène, protoxyde d'azote, air, sévoflurane — à travers l'ensemble du circuit, garantissant qu'aucune quantité de matière ne se perde ou n'apparaisse artificiellement au fil des échanges entre compartiments. D'autre part, chaque segment du circuit pneumatique voit son état évoluer sous l'effet conjugué des débits entrants et sortants, régis par la \textbf{loi des gaz parfaits} ($PV = nRT$, à température constante dans chaque compartiment), qui permet de traduire, à chaque instant, la quantité de gaz contenue dans un compartiment et son volume en une pression. Les interactions entre nœuds voisins du circuit obéissent quant à elles au même principe déjà rencontré à la section 2.3 : un débit proportionnel à la différence de pression rapportée à la résistance pneumatique locale, selon la relation $\Delta P / R$.
+
+C'est précisément cette approche granulaire, où chaque composant conserve son identité physique propre plutôt que d'être réduit à une simple fonction de transfert globale, qui permet au simulateur de reproduire les \textbf{comportements non linéaires} propres à tout système pneumatique réel : valves anti-retour qui ne laissent passer le gaz que dans un sens, soupapes qui ne s'ouvrent qu'au-delà d'une pression seuil, compressibilité du gaz dans les tuyaux. Des modèles plus simplifiés tendraient à lisser ces phénomènes, au risque de masquer précisément les transitoires les plus critiques pour la sécurité du patient. L'inertie du gaz, en revanche, n'est pas représentée : aux débits ventilatoires, son effet est négligeable devant celui des résistances.
+
+\subsection{Contraintes de sécurité et exigences de précision des paramètres}
+
+Modéliser un système d'assistance vitale ne saurait se contenter d'une fidélité physique approximative : la moindre dérive non détectée pourrait, sur l'appareil réel, mettre en jeu la vie du patient. Cette exigence se traduit, dans le moteur physique du simulateur, par un ensemble de \textbf{garde-fous algorithmiques} évalués en temps réel, à chaque pas de calcul de 2,5~ms déjà évoqué à la section 2.3.1, garantissant qu'aucune configuration dangereuse ne puisse s'installer sans être immédiatement détectée et corrigée. Ces exigences s'inscrivent dans un cadre normatif : la norme ISO~80601-2-13:2022 porte sur la sécurité de base et les performances essentielles des postes d'anesthésie, et la norme ISO~14971:2019 sur la gestion des risques des dispositifs médicaux \cite{iso80601,iso14971}. Elles orientent la traçabilité des exigences du simulateur ; aucune conformité n'est revendiquée pour un prototype logiciel.
+
+Le premier de ces garde-fous concerne l'oxygénation du patient. La logique du mélangeur de gaz frais intègre une \textbf{sécurité anti-hypoxie} (\emph{O\textsubscript{2} Interlock}), qui garantit que la fraction d'oxygène du gaz frais ne puisse jamais descendre sous un seuil critique. Sur les appareils commerciaux, ce seuil se situe généralement entre 21 et 25~\%. Le simulateur le fixe à 21~\% : si le mélange demandé est plus pauvre, le débit d'oxygène est automatiquement relevé à $Q_{O_2} = 0{,}21\,Q_{N_2O}/0{,}79$. Ce mécanisme, apparemment simple, constitue en réalité l'ultime rempart contre l'une des complications les plus redoutées de l'anesthésie : l'administration involontaire d'un mélange gazeux appauvri en oxygène.
+
+Le deuxième axe de sécurité touche à la \textbf{précision barométrique et volumétrique}. Les boucles de rétroaction du ventilateur doivent, à chaque cycle, maintenir une précision absolue sur des paramètres aussi vitaux que la pression expiratoire positive (PEP) ou la limite de pression maximale (Pmax) en ventilation contrôlée en pression. Dans le simulateur, la gestion de la valve expiratoire et le respect strict de cette limite de pression sont modélisés avec un soin particulier, précisément pour écarter tout risque de barotraumatisme sur le poumon virtuel — un lien direct avec les lésions pulmonaires induites par la ventilation et les phénomènes d'atélectasie décrits à la section 2.2.2. En reproduisant fidèlement ces mécanismes de protection au sein même du moteur physique, le simulateur ne se contente pas d'illustrer le problème : il en devient le terrain d'essai privilégié pour les stratégies protectrices censées y répondre.
+
+Le troisième pilier de cette exigence de sécurité concerne la \textbf{sensibilité de déclenchement}, c'est-à-dire la capacité de l'appareil à détecter, sans délai perceptible, un effort respiratoire spontané du patient. En mode d'aide inspiratoire, une chute de pression de l'ordre de $-2\;\text{cmH}_2\text{O}$ au niveau de la pièce en Y doit être interprétée quasi instantanément par le système comme le signal d'un effort inspiratoire naissant. Le moteur physique du simulateur capture cette perturbation et force l'ouverture immédiate de la valve inspiratoire, reproduisant ainsi, avec une fidélité suffisante pour être cliniquement pertinente, la réactivité critique attendue de la machine réelle — une réactivité dont dépend directement le confort respiratoire du patient et la prévention des asynchronies déjà évoquées à la section 2.3.1.
+
+Ces trois garde-fous, loin d'être de simples ajouts logiciels, incarnent au sein même du modèle mathématique les stratégies protectrices que la littérature clinique recommande depuis des années sans toujours pouvoir les valider de façon exhaustive sur des patients réels. C'est là que réside tout l'intérêt de disposer d'une plateforme ouverte et transparente pour porter ce travail de modélisation plus loin encore.
+
+\subsection{Potentiel de la modélisation open-source pour l'innovation respiratoire}
+
+Le choix de bâtir l'ensemble de cette architecture sur des technologies logicielles \textbf{standardisées et librement accessibles} — Python et Julia pour le cœur du calcul numérique, des bibliothèques comme SciPy, ou encore le protocole de communication ZeroMQ déjà présenté à la section 2.3.2 — ne relève pas d'une simple commodité de développement. Associé à l'existence de jeux de données cliniques ouverts, tels que MIMIC-III, qui pourront servir à la validation, ce choix constitue un véritable levier pour l'ingénierie biomédicale contemporaine, dont les bénéfices dépassent largement le cadre de ce seul projet \cite{ref_open_source_biomedical}.
+
+Le premier bénéfice tient à la \textbf{démocratisation de la recherche}. En s'affranchissant des matériels propriétaires coûteux, souvent hors de portée des laboratoires académiques ou des équipes de recherche indépendantes, une approche entièrement logicielle permet à des chercheurs et des ingénieurs de concevoir, tester et faire évoluer de nouvelles stratégies algorithmiques de ventilation sans barrière financière ni contractuelle. Un algorithme de contrôle inédit peut ainsi être imaginé, implémenté et éprouvé dans l'environnement de simulation avant même qu'un seul composant physique n'ait été commandé.
+
+Le deuxième bénéfice concerne le \textbf{prototypage rapide des interfaces}. Parce que l'approche logicielle sépare, comme on l'a vu à la section 2.3.2, le calcul physique de sa restitution graphique, elle ouvre la voie à l'exploration de nouveaux paradigmes d'interface homme-machine — tableaux de bord interactifs conçus sous PyQt, ou environnements web s'appuyant sur des technologies telles que React ou FlowScreen — dans le seul but de réduire la charge cognitive imposée au clinicien, un facteur dont l'importance devient décisive dans un environnement aussi exigeant que celui des soins intensifs ou du bloc opératoire.
+
+Le troisième bénéfice, enfin, touche à l'\textbf{innovation collaborative}. En encapsulant une physiologie complexe et une ingénierie pneumatique rigoureuse au sein d'un dépôt de code partageable, la modélisation open-source favorise naturellement la collaboration interdisciplinaire entre cliniciens, mathématiciens et développeurs, chacun pouvant contribuer à sa mesure à l'amélioration du modèle sans nécessiter une maîtrise complète de l'ensemble de la chaîne technique. Cette dynamique collaborative, en réduisant les frictions habituelles entre les différents corps de métier impliqués dans le développement d'un dispositif médical, accélère significativement le cycle de conception des respirateurs de nouvelle génération.
+
+C'est précisément cette nature ouverte qui confère toute sa valeur à la plateforme de simulation présentée à la section 2.3 : elle permet de partager, de valider collectivement et d'améliorer continuellement la simulation de façon transparente, une exigence particulièrement précieuse lorsqu'il s'agit, comme ici, d'un dispositif médical critique dont la sécurité ne saurait reposer sur la seule confiance envers un fournisseur unique. C'est sur cette base méthodologique, à la fois rigoureuse dans sa modélisation physique et ouverte dans son architecture logicielle, que s'appuient les travaux de conception détaillés dans le chapitre suivant.
+
+\section{Objectifs du projet}
+\label{sec:objectifs}
+
+Les pages qui précèdent ont dessiné, en creux, le cahier des charges de ce travail. La section 2.2 a montré à quel point l'anesthésie bouleverse la mécanique ventilatoire du patient, et combien les respirateurs actuels, malgré leur sophistication, peinent encore à s'adapter finement à cette réalité mouvante sans exposer le patient à des risques bien identifiés. Les sections 2.3 et 2.4 ont ensuite posé les fondations méthodologiques permettant de répondre à ce constat sans jamais mettre un être humain en danger : un moteur physique fidèle, une architecture logicielle rigoureuse, des garde-fous de sécurité intégrés au cœur même du calcul. Il reste à présent à formuler, avec précision, ce que ce projet se donne pour ambition de réaliser. Son objectif central peut se résumer ainsi : transformer un script de calcul statique, capable tout au plus de tracer des courbes précalculées, en un \textbf{simulateur biomédical interactif de qualité professionnelle}, reproduisant fidèlement le comportement de la station d'anesthésie LEON PLUS.
+
+Cette ambition se décline en plusieurs exigences complémentaires, qui forment ensemble la colonne vertébrale du développement entrepris. La première touche à la \textbf{fidélité physique et physiologique} du modèle : il s'agit de bâtir un moteur de calcul capable de résoudre en temps réel les équations différentielles de la dynamique des fluides, avec le pas de 2,5~ms décrit à la section 2.3.1, en couplant de façon bidirectionnelle le circuit et le poumon du patient, dont l'effort musculaire est une entrée explicite du modèle. Cette fidélité conditionne la capacité du simulateur à éprouver la robustesse des différents modes de ventilation mécanique (VCV, PCV, PSV, SIMV) face à des mécaniques pulmonaires et des efforts variés.
+
+La deuxième exigence concerne l'\textbf{architecture modulaire} du logiciel, fondée sur une séparation stricte entre modèle et vue. En s'appuyant sur le patron de conception médiateur introduit à la section 2.3.2, le projet vise à découpler entièrement les calculs mathématiques lourds, confiés au socle Python et Julia, de leur restitution graphique, garantissant ainsi que chaque couche du système puisse évoluer indépendamment de l'autre sans remettre en cause la stabilité de l'ensemble.
+
+La troisième exigence porte sur la \textbf{performance temps réel} de l'ensemble du dispositif : la communication inter-processus, assurée par ZeroMQ et un encodage JSON, doit rester suffisamment fluide et peu latente pour que l'interface affiche les courbes de pression, de débit et de volume à une cadence stable de trente images par seconde, préservant ainsi la sensation de temps réel propre à l'appareil physique.
+
+Enfin, la quatrième exigence vise la \textbf{réplication ergonomique} de l'interface homme-machine elle-même : développer, à l'aide de PyQt6, une interface interactive reprenant l'organisation de l'écran tactile de la station LEON PLUS, permettant à des cliniciens comme à des ingénieurs de manipuler débitmètres électroniques et paramètres vitaux avec un réalisme suffisant pour que l'outil serve à la fois de plateforme de validation technique et de support de formation. C'est la conjonction de ces quatre exigences, plus que chacune prise isolément, qui donne au projet toute sa cohérence — une cohérence qu'il convient à présent de resituer dans la perspective d'ensemble du chapitre.
+
+\section{Conclusion}
+\label{sec:conclusion_chap1}
+
+Au terme de ce premier chapitre, un constat s'impose : le prototypage virtuel constitue, pour l'ingénierie biomédicale respiratoire, une voie à la fois viable et puissante pour concevoir, tester et affiner des dispositifs d'assistance vitale sans jamais compromettre la sécurité d'un patient réel. Ce qui n'aurait pu rester qu'une intuition méthodologique s'est ici traduit en un outil concret, dont la construction repose sur une véritable \textbf{fusion méthodologique} entre mathématiques appliquées et ingénierie logicielle moderne.
+
+Cette fusion s'exprime d'abord dans le socle mathématique du simulateur, où la résolution numérique d'équations différentielles ordinaires, présentée à la section 2.3.1, et la modélisation par schémas-blocs détaillée à la section 2.3.2, ne relèvent pas de deux démarches distinctes mais d'une seule et même logique de représentation du réel, appliquée tantôt à la physiologie du patient, tantôt à la mécanique pneumatique de l'appareil décrite à la section 2.4. Elle s'exprime ensuite dans l'architecture logicielle qui donne corps à ces équations : une organisation orientée composants, où chaque élément physique — poumon, soufflet, valves, mélangeur — trouve un équivalent logiciel clairement identifié et interconnecté selon les mêmes principes que ceux qui régissent le système réel.
+
+Le basculement le plus significatif accompli par ce travail reste toutefois celui qui mène d'un \textbf{modèle mathématique passif}, capable tout au plus de produire des résultats a posteriori, à une véritable \textbf{simulation interactive en boucle fermée} (SIL), préparée pour un futur banc HITL, où patient virtuel et machine simulée dialoguent en temps réel, cycle après cycle. Ce basculement n'aurait pas été possible sans l'appui de technologies choisies avec soin : Python et Julia pour conjuguer accessibilité et performance de calcul intensif, PyQt6 et PyQtGraph pour offrir une interface graphique à la fois réactive et fidèle à l'original, l'ensemble étant orchestré par une communication inter-processus pensée dès l'origine pour le temps réel.
+
+Ce travail n'épuise cependant pas le champ des possibles qu'il ouvre. Plusieurs pistes de développement se dessinent naturellement dans son prolongement : la validation du modèle sur un poumon de test physique branché à une vraie station LEON PLUS permettrait de passer d'un modèle vérifié à un modèle validé ; l'intégration de modèles cardiovasculaires plus larges, dépassant le seul cadre respiratoire, enrichirait la représentation physiologique du patient virtuel et la pertinence clinique des scénarios testés ; enfin, l'exportation de l'interface vers des technologies web dynamiques, telles qu'une déclinaison FlowScreen construite en React et TypeScript, rendrait cet outil de simulation accessible à distance, ouvrant la voie à une transformation profonde des pratiques de formation et d'innovation dans le domaine des soins critiques \cite{ref_web_simulation_future}.
+
+C'est sur ces fondations que s'appuient les travaux de conception détaillés présentés au chapitre suivant.
+\newpage
+
+% ====================== CHAPITRE 3 : CONCEPTION ======================
+\chapter{Conception et réalisation du simulateur}
+\label{chap:conception}
+
+\section{Introduction}
+
+Ce chapitre décrit le simulateur tel qu'il a été construit pendant le stage : son architecture, les équations qu'il résout, le micrologiciel (\emph{firmware}) du ventilateur, l'intégration numérique et l'interface graphique. Il commence par la démarche suivie, car le simulateur actuel est le résultat d'une refonte de la première version.
+
+\section{Démarche et évolution du projet}
+\label{sec:demarche}
+
+Le travail s'est déroulé en deux grandes phases.
+
+\paragraph{Phase 1 : premier prototype.} Un premier moteur physique en Python et une interface PyQt reproduisant l'écran de la station LEON PLUS ont été réalisés, ainsi qu'un portage du moteur en Julia accessible par ZeroMQ. L'effort respiratoire du patient était alors \emph{rejoué} à partir d'un signal d'impédance thoracique issu d'une base de données physiologiques ouverte dérivée de MIMIC \cite{ref_mimic_iii} : le signal était lissé, centré-réduit, multiplié par 5 puis borné dans $[-10, 0]$~cmH\textsubscript{2}O avant d'être injecté dans le modèle pulmonaire.
+
+\paragraph{Analyse critique.} L'analyse de ce prototype a révélé plusieurs défauts de fond, résumés dans le tableau~\ref{tab:defauts}. Le plus important est conceptuel : une impédance thoracique n'est pas une pression musculaire, et l'effort injecté n'avait donc pas de sens physique. D'autres défauts violaient la conservation de la matière ou étaient masqués par des écrêtages artificiels.
+
+\begin{table}[H]
+\centering
+\caption{Défauts identifiés dans le premier prototype}
+\label{tab:defauts}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Défaut} & \textbf{Conséquence} \\
+\midrule
+Le débit pulmonaire tenait compte de $P_{mus}$, mais pas le bilan de masse du circuit & L'effort du patient créait du gaz : en circuit fermé, le poumon gonflait jusqu'à 1920~mL \\
+\addlinespace
+Le gaz expiré allait dans le soufflet, mais le ventilateur insufflait de l'air ambiant & Le circuit n'était pas réellement fermé : la FiO\textsubscript{2} réglée était sans effet \\
+\addlinespace
+L'absorbeur s'épuisait d'après la pression partielle de CO\textsubscript{2}, non d'après le CO\textsubscript{2} qui le traverse & Chaux sodée épuisée en 25~min environ \\
+\addlinespace
+Écrêtage des dérivées, plafonds à 12~\%, fuite artificielle & Défaillances masquées (etCO\textsubscript{2} bloqué au plafond) \\
+\addlinespace
+La sortie du régulateur PID servait de consigne de pression absolue en PCV/PSV & La PCV délivrait environ 40~mL \\
+\addlinespace
+La PEP déplaçait le zéro du poumon & La PEP n'augmentait pas le volume de fin d'expiration \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Phase 2 : refonte physique.} Le jeu de données et son afficheur ont été retirés. Tous les signaux respiratoires sont désormais des variables d'état d'un seul système d'EDO couplé. L'effort du patient, lorsqu'il est activé, est une \emph{entrée} explicite et documentée de ce système, jamais une réponse rejouée. Le circuit circulaire a été refermé, l'absorbeur agit sur le débit réel de CO\textsubscript{2}, la PEP augmente le volume de fin d'expiration et tous les écrêtages ont été supprimés. Les consignes du micrologiciel ont été corrigées, un laboratoire de réponses mathématiques et une suite de vérification ont été ajoutés, le moteur Julia a été remis à parité, et toutes les commandes de l'interface ont été rendues fonctionnelles. Une vue animée du circuit, présentée à la section~\ref{sec:schema}, complète l'ensemble.
+
+\section{Architecture logicielle}
+
+Le logiciel fonctionne selon deux modes strictement séparés.
+
+\begin{itemize}
+    \item \textbf{Mode A : simulation dynamique de l'anesthésie.} Le micrologiciel du ventilateur, le circuit circulaire et le poumon du patient évoluent ensemble ; l'état à $t + \Delta t$ ne dépend que de l'état courant, des commandes et des équations.
+    \item \textbf{Mode B : laboratoire de réponses mathématiques.} Le poumon, isolé ou linéarisé, est excité par des échelons, impulsions, sinusoïdes, multisinus, balayages en fréquence ou fonctions quelconques, et la solution numérique est comparée aux solutions analytiques. Le principe de superposition et les fonctions de transfert ne sont utilisés \emph{que} dans ce mode, jamais dans le moteur non linéaire du mode A.
+\end{itemize}
+
+Le tableau~\ref{tab:modules} présente l'organisation en couches. Chaque couche ne dépend que des couches inférieures, ce qui permet par exemple de remplacer le modèle pulmonaire sans toucher au micrologiciel.
+
+\begin{table}[H]
+\centering
+\caption{Organisation du code en couches}
+\label{tab:modules}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Couche} & \textbf{Fichiers} & \textbf{Contenu} \\
+\midrule
+Constantes et unités & \texttt{constants.py}, \texttt{utils.py} & Constantes physiques, métabolisme, conversions SI $\leftrightarrow$ unités cliniques \\
+Briques physiques & \texttt{physics.py} & Mélanges gazeux, nœuds, branche expiratoire, soupapes, absorbeur, pas RK4 \\
+Mécanique du patient & \texttt{lung.py} & Équation du mouvement, effort musculaire prescrit \\
+Installation (\emph{plant}) & \texttt{components.py} & Mélangeur, vaporisateur, circuit circulaire, patient, système d'EDO couplé \\
+Micrologiciel & \texttt{leon\_control.py} & Machines à états des modes, alarmes, sécurités \\
+Exécution mode A & \texttt{leon\_plant.py}, \texttt{patient\_monitor.py} & Simulation sans interface avec tracés ; interface LEON PLUS \\
+Mode B & \texttt{respiratory\_lab.py} & Excitations, références analytiques, Bode, identification \\
+Moteur Julia & \texttt{physics.jl}, \texttt{components.jl}, \texttt{julia\_server.jl}, \texttt{zmq\_plant\_client.py} & Mêmes équations, accessibles par ZeroMQ \\
+Tests & \texttt{test\_*.py} & Suite de vérification (75 tests) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le micrologiciel n'accède jamais directement aux variables du modèle : il lit des \emph{capteurs} et pilote des \emph{actionneurs} à travers deux interfaces abstraites (\texttt{SensorInterface}, \texttt{ActuatorInterface}). C'est ce découplage qui prépare le passage d'une simulation SIL à un banc HITL : le même micrologiciel peut piloter le moteur Python, le moteur Julia, ou demain un banc matériel, sans modification.
+
+\section{Conventions}
+
+Les pressions sont \textbf{relatives} à la pression atmosphérique ($P_{atm} = 101\,325$~Pa) sauf mention contraire. $V$ désigne le volume pulmonaire au-dessus du volume de relaxation (la CRF à $P_{aw} = 0$ et $P_{mus} = 0$) ; $\dot V > 0$ correspond à l'inspiration, et $P_{mus} \geq 0$ est un effort inspiratoire. Les calculs internes sont en unités SI (Pa, m\textsuperscript{3}, mol, K) ; les unités cliniques (cmH\textsubscript{2}O, mL, L/min) n'apparaissent qu'aux interfaces. Les consignes de pression de la PCV et de l'aide inspiratoire sont exprimées \emph{au-dessus} de la PEP.
+
+\section{Modèle du patient}
+
+\subsection{Équation du mouvement}
+
+Le système respiratoire est représenté par un compartiment unique obéissant à l'équation du mouvement :
+\begin{equation}
+P_{aw}(t) + P_{mus}(t) = R_{rs}\,\dot V(t) + P_{el}(V), \qquad P_{el}(V) = E_1 V + E_2 V^2
+\label{eq:mouvement}
+\end{equation}
+d'où
+\begin{equation}
+\dot V = \frac{P_{aw} + P_{mus} - P_{el}(V)}{R_{rs}}, \qquad P_{alv} = P_{el}(V) - P_{mus}.
+\end{equation}
+Avec $E_2 = 0$, on retrouve le poumon linéaire $RC$ classique, d'élastance $E_1 = 1/C_{rs}$. En posant $\Delta V = V - V_{EE}$ avec $P_{el}(V_{EE}) = PEP$, on obtient la forme clinique usuelle
+\begin{equation}
+P_{aw} + P_{mus} = R_{rs}\,\Delta\dot V + E_{rs}\,\Delta V + PEP,
+\end{equation}
+qui montre que la PEP élève le volume de fin d'expiration de $C \cdot PEP$ (correction d'un défaut du premier prototype). Pour $E_2 > 0$, l'élastance locale autour d'un volume $V_0$ vaut $E(V_0) = E_1 + 2E_2V_0$. Les paramètres sont contrôlés à la saisie : $R \in [0{,}5 ; 100]$~cmH\textsubscript{2}O·s/L, $C \in [5 ; 200]$~mL/cmH\textsubscript{2}O, $E_2 \in [0 ; 100]$~cmH\textsubscript{2}O/L\textsuperscript{2}.
+
+\subsection{Effort musculaire prescrit}
+
+Lorsque la respiration spontanée est activée, l'effort musculaire suit un profil en sinus carré de période $T = 60/f$ :
+\begin{equation}
+P_{mus}(t) = P_{max}\sin^2\!\left(\pi\,\frac{t'}{T_i}\right) \text{ pour } t' = (t - t_0) \bmod T < T_i, \quad 0 \text{ sinon.}
+\end{equation}
+Cet effort est une \emph{entrée} du système : le débit, le volume et la pression des voies aériennes résultent de la résolution du système couplé. L'utilisateur règle $P_{max}$ (0 = patient passif) et la fréquence depuis l'interface.
+
+\section{Modèle de la station d'anesthésie}
+
+\subsection{Topologie du circuit circulaire}
+
+Le circuit modélisé est un circuit circulaire fermé (figure~\ref{fig:topologie}). Le gaz frais issu du mélangeur et du vaporisateur arrive à la pièce en Y. Le ventilateur aspire le gaz du soufflet à travers l'absorbeur de CO\textsubscript{2} et le pousse vers la pièce en Y par la valve inspiratoire. Le gaz expiré revient au soufflet par la branche expiratoire, qui comprend une valve anti-retour, la valve de PEP et une résistance. Une soupape de décharge (2~cmH\textsubscript{2}O) évacue l'excès de gaz vers l'évacuation, et une soupape de dépression (1~cmH\textsubscript{2}O) laisse entrer l'air ambiant si le soufflet se vide. Une fuite vers l'atmosphère peut être ajoutée à la pièce en Y.
+
+\begin{figure}[H]
+\centering
+\small
+{\XeTeXinterchartokenstate=0
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners, align=center, minimum height=0.9cm, inner sep=4pt, font=\small},
+    vlv/.style={draw, dashed, rounded corners, align=center, inner sep=3pt, font=\footnotesize},
+    >=stealth, thick]
+\node[box] (fgf) at (6.2,2.4) {Gaz frais\\(mélangeur + vaporisateur)};
+\node[box] (bel) at (0,0) {Soufflet};
+\node[box] (abs) at (3,0) {Absorbeur\\CO$_2$};
+\node[vlv] (insp) at (6.2,0) {Valve insp.\\(ventilateur)};
+\node[box] (yp) at (9.4,0) {Pièce en Y};
+\node[box] (lung) at (12.6,0) {Poumon};
+\node[vlv] (exp) at (4.7,-2) {Branche exp. : anti-retour\\+ PEP + résistance};
+\node[box] (scav) at (-1.2,2.4) {Évacuation};
+\node[box] (atm1) at (1.4,2.4) {Atmosphère};
+\node[box] (atm2) at (12.6,-2) {Atmosphère};
+\draw[->] (bel) -- (abs);
+\draw[->] (abs) -- (insp);
+\draw[->] (insp) -- (yp);
+\draw[<->] (yp) -- (lung);
+\draw[->] (fgf) -| (yp);
+\draw[->] (yp) |- (exp);
+\draw[->] (exp) -| (bel);
+\draw[->] (bel.north west) -- node[left, font=\footnotesize]{décharge 2} (scav);
+\draw[->] (atm1) -- node[right, font=\footnotesize]{dépression 1} (bel.north east);
+\draw[->, dashed] (yp.south east) -- node[above, sloped, font=\footnotesize]{fuite} (atm2);
+\end{tikzpicture}}
+\caption{Topologie du circuit circulaire modélisé}
+\label{fig:topologie}
+\end{figure}
+
+\subsection{Compartiments gazeux}
+
+Chaque compartiment est un nœud contenant un nombre de moles de chacune des six espèces suivies (O\textsubscript{2}, N\textsubscript{2}, N\textsubscript{2}O, CO\textsubscript{2}, agent halogéné (sévoflurane) et hélium, ce dernier étant prévu mais inutilisé). Un nœud rigide obéit à $P = nRT/V$. Un nœud compliant (pièce en Y et tuyaux, soufflet) a un volume $V = V_{rest} + C(P - P_{ref})$ ; combiné à $PV = nRT$, cela donne l'équation du second degré
+\begin{equation}
+C P^2 + (V_{rest} - C P_{ref})P - nRT = 0,
+\end{equation}
+résolue en $P$ à chaque évaluation.
+
+\subsection{Branches et valves}
+
+Les débits entre nœuds suivent la loi $Q = \Delta P / R$, complétée par les non-linéarités des valves :
+\begin{itemize}
+    \item \textbf{branche expiratoire} (anti-retour + PEP référencée à l'atmosphère + résistance) :
+    \begin{equation}
+    Q_{exp} = \frac{\max\big(0,\; P_{yp} - \max(P_{bel},\, P_{atm} + PEP)\big)}{R_{exp}\,k_{obs}}
+    \end{equation}
+    où $k_{obs} \geq 1$ représente une obstruction (filtre humide, tuyau plié) ;
+    \item \textbf{soupapes} (décharge, dépression) : $Q = \max(0,\, P_{amont} - P_{aval} - P_{ouv})/R$. Cette loi est continue : il n'y a aucune commutation tout-ou-rien à l'intérieur des EDO, ce qui facilite l'intégration numérique ;
+    \item \textbf{ventilateur} : l'ouverture $u$ de la valve inspiratoire suit la commande par un retard du premier ordre ($\tau_{valve} = 20$~ms). En mode débit (VCV), $Q_{drv} = u\,Q_{cmd}$ ; en mode pression (PCV, PSV), $Q_{drv} = u\,\max(0, P_{cmd} - P_{yp})/R_{insp}$ avec $R_{insp} = 2$~cmH\textsubscript{2}O·s/L.
+\end{itemize}
+
+\subsection{Couplage patient--circuit}
+
+Le débit dans les voies aériennes est calculé \textbf{une seule fois} par évaluation du second membre, puis utilisé à la fois par le poumon et par le circuit :
+\begin{equation}
+Q_{lung} = \frac{P_{yp} - P_{atm} + P_{mus} - P_{el}(V)}{R_{rs}}, \qquad \dot V = Q_{lung}, \qquad \dot n_{lung} = \frac{P_{yp}\,Q_{lung}}{R\,T_{yp}}.
+\end{equation}
+Le gaz qui quitte le circuit est donc exactement celui qui entre dans le poumon : pression et débit ne sont plus imposés indépendamment, ce qui corrige le défaut principal du premier prototype.
+
+\subsection{Bilans par espèce}
+
+Chaque débit transporte la composition de son nœud amont (schéma \emph{upwind}). Pour la pièce en Y et le soufflet :
+\begin{align}
+\dot{\mathbf n}_{yp} &= \dot n_{FGF}\mathbf F_{FGF} + \dot n_{flush}\mathbf e_{O_2} + \dot{\mathbf n}_{drv,in} - \dot n_{exp}\mathbf F_{yp} - \dot n_{lung}\,\mathbf F_{\uparrow} - \dot n_{leak}\,\mathbf F_{\uparrow} \\
+\dot{\mathbf n}_{bel} &= \dot n_{exp}\mathbf F_{yp} - \dot{\mathbf n}_{drv,out} - \dot n_{spill}\mathbf F_{bel} + \dot n_{NPRV}\mathbf F_{air}
+\end{align}
+où $\mathbf F$ désigne un vecteur de fractions molaires et $\mathbf F_{\uparrow}$ la composition du nœud amont selon le sens du débit.
+
+\paragraph{Absorbeur de CO\textsubscript{2}.} Il retire une fraction $\eta = \eta_{0}(1 - n_{abs}/n_{cap})$ du CO\textsubscript{2} qui le traverse, avec $\eta_0 = 0{,}99$ et une capacité $n_{cap} = 6{,}69$~mol (1~kg de chaux sodée, environ 150~L de CO\textsubscript{2}). La quantité absorbée $n_{abs}$ est une variable d'état : l'épuisement progressif de la chaux est donc simulé.
+
+\paragraph{Composition alvéolaire.} Avec $N_{alv} = (P_{atm} + P_{alv})(CRF + V)/(R\,T_{corps})$ :
+\begin{equation}
+\dot{\mathbf F}_{alv} = \frac{\max(\dot n_{lung},0)(\mathbf F_{yp} - \mathbf F_{alv}) + \dot V_{CO_2}(\mathbf e_{CO_2} - \mathbf F_{alv}) - \dot V_{O_2}^{eff}(\mathbf e_{O_2} - \mathbf F_{alv})}{N_{alv}}
+\end{equation}
+avec $\dot V_{CO_2} = 200$~mL/min, $\dot V_{O_2} = 250$~mL/min (quotient respiratoire 0,8) et $\dot V_{O_2}^{eff} = \dot V_{O_2}(1 - e^{-F_{O_2}/0{,}01})$, ce dernier facteur arrêtant la consommation d'O\textsubscript{2} lorsqu'il n'en reste plus.
+
+\subsection{Mélangeur et vaporisateur}
+
+Le mélangeur électronique est modélisé comme une source de débit molaire contrôlée : l'utilisateur règle les débits d'O\textsubscript{2}, d'air et de N\textsubscript{2}O, et le mélangeur en déduit la composition du gaz frais. La sécurité anti-hypoxie relève le débit d'O\textsubscript{2} si la fraction d'O\textsubscript{2} du gaz frais passe sous 21~\%. Le vaporisateur enrichit ce mélange en sévoflurane selon la consigne (en \% vol.), dans la limite de la pression de vapeur saturante de l'agent. La commande de \emph{flush} d'O\textsubscript{2} ajoute un débit d'oxygène pur directement à la pièce en Y.
+
+\subsection{Vecteur d'état et invariant de conservation}
+
+Le vecteur d'état compte 24 composantes : les moles des 6 espèces dans la pièce en Y et dans le soufflet (12), le volume pulmonaire $V$ (1), les 6 fractions alvéolaires (6), l'ouverture $u$ de la valve inspiratoire (1), le CO\textsubscript{2} absorbé (1), et trois intégrales de diagnostic (entrées, sorties, flux net vers le poumon). La quantité
+\begin{equation}
+\sum n_{yp} + \sum n_{bel} + n_{abs} + n_{\to poumon} - n_{\text{entrée}} + n_{\text{sortie}} = \text{constante}
+\end{equation}
+est un invariant linéaire, que RK4 conserve à l'erreur d'arrondi près. Le simulateur l'utilise comme contrôle permanent de la conservation de la matière.
+
+\section{Micrologiciel du ventilateur}
+
+Tous les modes sont des machines à états explicites construites sur un contrôleur de cycle commun, qui gère la minuterie des phases et le déclenchement en pression. Un effort du patient est détecté lorsque $P_{aw} < PEP - 2$~cmH\textsubscript{2}O pendant l'expiration, après une période réfractaire de 0,5~s. Le tableau~\ref{tab:modes} résume les modes implémentés, qui reprennent les boutons de la station LEON PLUS.
+
+\begin{table}[H]
+\centering
+\caption{Modes ventilatoires implémentés}
+\label{tab:modes}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.15\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Mode} & \textbf{Début d'inspiration} & \textbf{Commande inspiratoire} & \textbf{Fin d'inspiration} \\
+\midrule
+VCV & minuterie ou déclenchement & débit constant ; la pression en résulte & après $T_i$ \\
+PCV & minuterie & pression $PEP + \Delta P$ ; débit et volume en résultent & après $T_i$ \\
+S-PCV & minuterie ou déclenchement patient & comme PCV & après $T_i$ \\
+PSV & déclenchement patient uniquement & pression $PEP + AI$ & débit $< 25$~\% du pic (secours : $T_i \geq 3$~s) \\
+SIMV & un cycle PCV obligatoire par fenêtre, synchronisé sur un effort dans les derniers 25~\% & PCV / PSV & règle PCV / règle PSV \\
+MAN/SPONT & ventilateur arrêté ; respiration spontanée à travers le circuit & --- & pression limitée par la valve APL \\
+MON & ventilateur arrêté, surveillance seule & --- & --- \\
+HLM & pas de ventilation courante (circulation extracorporelle) & maintien de la PEP & alarme d'apnée inhibée \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+À chaque changement de mode, le micrologiciel passe toujours par une expiration (ventilateur coupé, valve expiratoire ouverte). Deux alarmes sont gérées, avec mémorisation, acquittement et journal : \textbf{pression haute} ($P_{aw} > 40$~cmH\textsubscript{2}O par défaut) et \textbf{apnée} (aucun débit inspiratoire supérieur à 2~L/min pendant 30~s). Une sécurité indépendante coupe l'insufflation et ouvre la valve expiratoire si $P_{aw}$ dépasse 45~cmH\textsubscript{2}O.
+
+Les sens précis de S-PCV, HLM et MON correspondent au comportement habituel des ventilateurs d'anesthésie ; ils n'ont pas été vérifiés dans le manuel de la station LEON PLUS.
+
+Les valeurs surveillées affichées (VTe, volume minute, fréquence, pression de crête, pression moyenne, PEP, compliance et résistance) sont calculées \emph{uniquement} à partir des signaux mesurables ($P_{aw}$, débit, volume), comme sur un appareil réel. La compliance et la résistance sont estimées par moindres carrés sur le dernier cycle ($P_{aw} = R\,Q + V/C + P_0$) ; cette estimation est biaisée en présence d'effort du patient, comme sur un vrai ventilateur.
+
+\section{Intégration numérique}
+
+Le système est intégré par la méthode de \textbf{Runge-Kutta classique d'ordre 4} à pas fixe, avec un pas par défaut de 2,5~ms (1~ms dans le laboratoire du mode B). Les commandes du micrologiciel sont maintenues constantes sur chaque pas (bloqueur d'ordre zéro). Euler et toute méthode de \texttt{scipy.integrate.solve\_ivp} (Radau, LSODA, avec $rtol = 10^{-8}$ et $atol = 10^{-12}$) peuvent être choisis.
+
+Aucun écrêtage silencieux n'est appliqué. Après chaque pas, l'état est contrôlé : une quantité de gaz négative, une fraction alvéolaire hors de $[0, 1]$, une valeur non finie ou une ouverture de valve hors de $[0, 1]$ lèvent une erreur de simulation, accompagnée d'une suggestion de réduire le pas. L'interface s'arrête alors et affiche l'erreur, au lieu de continuer avec un état faux.
+
+Côté performances, un pas de 2,5~ms coûte environ 0,26~ms de calcul en Python, micrologiciel et enregistrement compris : 40~s simulées sont calculées en 4,1~s, soit environ dix fois plus vite que le temps réel. À travers ZeroMQ, le moteur Julia demande entre 0,19 et 0,82~ms par pas, l'aller-retour réseau dominant le calcul.
+
+\section{Interface homme-machine}
+
+L'interface (\texttt{patient\_monitor.py}) reproduit l'écran de la station LEON PLUS avec PyQt et PyQtGraph. Elle est rafraîchie toutes les 33~ms (environ 30~Hz) ; à chaque rafraîchissement, le moteur physique effectue autant de pas de 2,5~ms qu'il faut pour rattraper l'horloge réelle. Toutes les valeurs affichées proviennent de l'état simulé.
+
+L'interface propose :
+\begin{itemize}
+    \item les huit boutons de mode du tableau~\ref{tab:modes} et les réglages ventilatoires (volume courant, fréquence, $T_i$, débit, pressions, PEP, déclenchement, délai d'apnée) ;
+    \item les débitmètres électroniques (O\textsubscript{2}, air, N\textsubscript{2}O), le vaporisateur de sévoflurane et le bouton de \emph{flush} d'O\textsubscript{2} ;
+    \item les paramètres du patient : résistance, compliance, non-linéarité, effort musculaire maximal et fréquence ;
+    \item les onglets \emph{Curves} (pression, débit, volume, CO\textsubscript{2}), \emph{Schematic}, \emph{Trend Curves}, \emph{Trend Tab} (une ligne toutes les 30~s), \emph{Alarm log} et \emph{Option} ;
+    \item les valeurs surveillées, dont FiO\textsubscript{2}, etCO\textsubscript{2} et la CAM (concentration alvéolaire minimale) de l'agent.
+\end{itemize}
+
+\section{Vue animée du circuit}
+\label{sec:schema}
+
+Les courbes et les valeurs numériques ne montrent pas ce qui se passe \emph{dans} la machine. Un onglet \emph{Schematic} a donc été ajouté. Il s'inspire de la « réalité transparente » de la Virtual Anesthesia Machine \cite{ref_vam}, du schéma pneumatique interactif de MathWorks Simscape \cite{ref_simscape_vent} et de la liste de composants du modèle de machine d'anesthésie de BioGears \cite{ref_biogears}.
+
+Le principe directeur est de n'illustrer que ce qui existe : chaque élément animé correspond à une grandeur réelle du modèle, et la physique n'est pas modifiée. Pour garantir que le schéma montre exactement les débits utilisés par le solveur, le calcul des débits a été extrait du second membre des EDO dans une fonction unique, appelée à la fois par l'intégrateur et par la vue.
+
+\begin{itemize}
+    \item \textbf{Particules de gaz} : des points colorés par espèce (O\textsubscript{2} blanc, N\textsubscript{2} gris, N\textsubscript{2}O bleu, CO\textsubscript{2} orange, sévoflurane jaune) circulent dans chaque branche, dans le sens du débit, à une vitesse proportionnelle au débit simulé (40~L/min correspondent à une longueur de tuyau par seconde). Leur espèce est tirée de la composition que le modèle attribue à la branche. Lorsque le débit s'arrête, les particules restent immobiles dans le tuyau : elles représentent le gaz qui y stationne. Dans l'absorbeur, les particules de CO\textsubscript{2} disparaissent avec une probabilité égale au taux d'absorption. Dans le soufflet, la pièce en Y et les poumons, les points sont progressivement recolorés selon la composition courante du nœud.
+    \item \textbf{Pièces animées} : les disques des valves anti-retour inspiratoire et expiratoire se soulèvent proportionnellement au débit de leur branche. En fin d'inspiration, les deux peuvent rester ouverts quelques millisecondes à cause du retard de 20~ms de la valve ; c'est un comportement réel du modèle et non un défaut d'affichage. Sont également animés : l'étiquette de PEP, le clapet de la valve de décharge/APL, le voyant de la soupape de dépression, la hauteur du soufflet (son volume), la taille des poumons ($V$), leur teinte (CO\textsubscript{2} alvéolaire), l'indicateur de $P_{mus}$, les flotteurs des débitmètres, le lien de la sécurité anti-hypoxie, le bouton de \emph{flush} d'O\textsubscript{2}, le cadran du vaporisateur, la couleur de la chaux sodée (du blanc au violet) avec son rendement $\eta$, et le symbole de fuite lorsqu'une fuite est réglée.
+    \item \textbf{Codage couleur} : le contour des tuyaux est teinté selon la pression du nœud (0 à 40~cmH\textsubscript{2}O) et chaque branche affiche son débit en L/min.
+    \item \textbf{Inspecteur} : le survol ou le clic sur un nœud ou une branche affiche en direct sa pression, son volume, sa composition, son débit et l'équation qui le gouverne.
+\end{itemize}
+
+Les alimentations en gaz (canalisations et bouteilles à 4~bar) sont dessinées mais ne sont pas simulées ; l'inspecteur l'indique explicitement. La vue n'est calculée que lorsque son onglet est affiché, et un test vérifie que les débits qu'elle montre reproduisent les bilans du second membre des EDO à l'erreur d'arrondi près.
+
+La figure~\ref{fig:schematic} montre la vue en VCV, au milieu d'une inspiration ($t = 60$~s). Le ventilateur pousse 30,5~L/min à travers la chaux sodée et la valve inspiratoire, tandis que la valve expiratoire est fermée. L'inspecteur, épinglé sur la pièce en Y, indique une pression de 17,2~cmH\textsubscript{2}O et la composition du gaz (O\textsubscript{2} 23,9~\%, N\textsubscript{2} 75,1~\%, sévoflurane 0,9~\%).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{schematic_vcv_inspiration.png}
+    \caption{Onglet \emph{Schematic} : circuit animé en VCV, au milieu d'une inspiration}
+    \label{fig:schematic}
+\end{figure}
+
+\section{Conclusion}
+
+Le simulateur réalisé couple, dans un seul système d'équations, le mélangeur, le vaporisateur, le circuit circulaire, le ventilateur et le poumon du patient. Chaque grandeur affichée provient de l'état de ce système, et le micrologiciel n'y accède qu'à travers des capteurs et des actionneurs. Il reste à montrer que ce code résout correctement les équations annoncées : c'est l'objet du chapitre suivant.
+\newpage
+
+% ====================== CHAPITRE 4 : RÉSULTATS ======================
+\chapter{Vérification et résultats}
+\label{chap:resultats}
+
+\section{Introduction}
+
+On distingue ici deux questions. La \textbf{vérification} demande si le code résout correctement les équations annoncées. La \textbf{validation} demande si ces équations décrivent correctement un vrai poumon et une vraie station d'anesthésie. Ce chapitre traite la première question ; la seconde reste ouverte et est discutée à la section~\ref{sec:limites}.
+
+\section{Simulation couplée}
+
+La figure~\ref{fig:simv} montre 40~s de simulation en mode SIMV, avec un patient de résistance 5~cmH\textsubscript{2}O·s/L et de compliance 50~mL/cmH\textsubscript{2}O, faisant un effort de 6~cmH\textsubscript{2}O à 25 cycles/min. On y distingue les cycles obligatoires en pression contrôlée (plateau à 20~cmH\textsubscript{2}O) et les cycles spontanés en aide inspiratoire (15~cmH\textsubscript{2}O), déclenchés par la légère dépression qui précède chaque cycle. Le volume pulmonaire et les fractions de gaz évoluent continûment ; les boucles pression-volume et débit-volume en sont directement déduites.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{leon_plant_simulation.png}
+    \caption{Simulation couplée en SIMV avec effort du patient : pression, débit, volume, gaz alvéolaires et boucles}
+    \label{fig:simv}
+\end{figure}
+
+\section{Laboratoire de réponses (mode B)}
+
+Le laboratoire excite le poumon par des entrées connues et compare la réponse numérique à la solution exacte. Autour de l'équilibre, le modèle linéaire s'écrit
+\begin{equation}
+R\,\Delta\dot V + E\,\Delta V = \Delta P, \qquad G_V(s) = \frac{1}{Rs + E} = \frac{C}{\tau s + 1}, \qquad \tau = RC.
+\end{equation}
+Quatre points d'excitation, physiquement distincts, sont proposés : la pression des voies aériennes et la pression musculaire (systèmes du premier ordre), un débit injecté dans le circuit et une consigne de pression du ventilateur (systèmes du second ordre, à cause de la compliance des tuyaux). Pour les entrées du second ordre, la référence est la réponse exacte du système linéaire calculée par exponentielle de matrice.
+
+Les figures~\ref{fig:echelon} et~\ref{fig:bode} illustrent deux de ces essais pour $R = 5$~cmH\textsubscript{2}O·s/L et $C = 50$~mL/cmH\textsubscript{2}O ($\tau = 250$~ms). Pour l'échelon, l'écart maximal entre RK4 et la solution analytique est de $8 \times 10^{-11}$~mL. Pour le diagramme de Bode, les points obtenus par simulation de sinusoïdes en régime établi tombent sur la courbe théorique.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{step_airway_pressure.png}
+    \caption{Réponse à un échelon de pression de 2~cmH\textsubscript{2}O : solution numérique (RK4), solution analytique et résidu}
+    \label{fig:echelon}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{bode_airway_pressure.png}
+    \caption{Diagramme de Bode de $\Delta V/u$ : fonction de transfert analytique et points mesurés par simulation}
+    \label{fig:bode}
+\end{figure}
+
+\section{Suite de vérification}
+
+La suite comprend 75 tests automatisés (31 sur les composants, 36 sur la mécanique respiratoire et le laboratoire, 4 sur la vue animée du circuit, 4 de parité Python--Julia), qui passent tous. Le tableau~\ref{tab:verif} en résume les résultats, obtenus pour $R = 5$~cmH\textsubscript{2}O·s/L, $C = 50$~mL/cmH\textsubscript{2}O et $P_0 = 5$~cmH\textsubscript{2}O.
+
+\begin{table}[H]
+\centering
+\caption{Résultats de la suite de vérification}
+\label{tab:verif}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Essai} & \textbf{Comparaison} & \textbf{Résultat} \\
+\midrule
+Échelon & RK4 ($\Delta t = 1$~ms) / solution exacte & erreur max. $7{,}9 \times 10^{-13}\, C\Delta P$ \\
+Impulsion & impulsions finies / réponse impulsionnelle & écart conforme à la théorie à 0,1~\% près \\
+Harmonique & régime établi 0,1--5~Hz / $G(j\omega)$ & gain $\leq 1{,}5\times10^{-8}$, phase $\leq 2\times10^{-4}$~° \\
+Superposition & $y(u_1{+}u_2) - y(u_1) - y(u_2)$, poumon linéaire & $2{,}4\times10^{-14}$ relatif \\
+Sensibilité & $\Delta V_\infty = C\Delta P$, $\tau = RC$, $Q(0^+) = \Delta P/R$ ; VT en PCV couplée & conformes ; VT à 5~\% près \\
+Convergence & rapport d'erreur quand $\Delta t$ est divisé par 2 & RK4 : 16,5 (théorie 16) ; Euler : 2 ; écart RK4/Radau $< 10^{-6}$ \\
+Couplage & circuit fermé avec effort ; bilan de masse avec fuite & résidu $\approx 5\times10^{-13}$~mol après 180~s ; PEP 5,3~cmH\textsubscript{2}O ; volume de fin d'expiration 267~mL (théorie $C\cdot PEP = 250$~mL) \\
+Circuit fermé & FiO\textsubscript{2} 0,8 / 0,3 ; absorbeur après 3~min & FAO\textsubscript{2} 0,69 contre 0,21 ; $\eta = 0{,}988$ \\
+Non linéaire ($E_2 = 20$) & superposition (doit échouer) ; linéarisation ; identification & échec attendu ($> 1$~\%) ; erreur $\propto$ amplitude\textsuperscript{2} ; $R$, $C$, $E_2$ retrouvés \\
+Modes & VCV, PCV, PSV, SIMV, changements de mode & VT 450--505~mL pour 500~mL réglés ; plateau à 1~cmH\textsubscript{2}O près ; alarme d'apnée en PSV sans effort \\
+Parité Julia & même micrologiciel, 10~s de VCV/PCV/PSV & écart relatif max. $< 10^{-6}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le test de convergence mérite une remarque : le rapport d'erreur de 16 lorsque le pas est divisé par deux est exactement celui attendu d'une méthode d'ordre 4 ($2^4 = 16$). C'est la preuve que l'intégrateur fonctionne comme prévu sur ce problème.
+
+\section{Limites du modèle}
+\label{sec:limites}
+
+Les résultats ci-dessus établissent la correction de l'implémentation, la précision numérique et la conservation de la matière. Ils \textbf{ne montrent pas} que le modèle reproduit un vrai patient. Les principales limites sont les suivantes :
+\begin{itemize}
+    \item \textbf{compartiment unique} : pas d'hétérogénéité régionale, pas de recrutement/dérecrutement alvéolaire, pas de distinction poumon/paroi thoracique ;
+    \item \textbf{résistance linéaire} : la résistance dépendante du débit (loi de Rohrer) n'est pas modélisée ;
+    \item \textbf{pas de réserves sanguines de gaz} : en apnée, le CO\textsubscript{2} alvéolaire monte beaucoup plus vite que chez un vrai patient, et l'agent anesthésique n'est absorbé ni par le sang ni par les tissus ;
+    \item \textbf{nœuds isothermes} : pas de correction BTPS ni d'humidité ;
+    \item \textbf{grandeurs calculées et grandeurs mesurées} : une fraction alvéolaire d'O\textsubscript{2} calculée n'est pas une SpO\textsubscript{2}, et le CO\textsubscript{2} alvéolaire n'est pas un capnogramme, que modifient l'espace mort, le mélange expiratoire et le système de prélèvement ; le simulateur ne modélise pas non plus de capteur indépendant de l'état physique, ce qui empêche pour l'instant de simuler un capteur défaillant ;
+    \item \textbf{effort prescrit} : le profil de $P_{mus}$ est imposé et ne répond pas au CO\textsubscript{2} ;
+    \item \textbf{pression de vapeur du sévoflurane} : 26,7~kPa à 20~°C est utilisé, alors que la littérature donne environ 21~kPa ; toute concentration d'agent doit être revérifiée avant d'être citée ;
+    \item \textbf{paramètres de l'appareil} (compliance des tuyaux 2~mL/cmH\textsubscript{2}O, $R_{insp}$ 2~cmH\textsubscript{2}O·s/L, décharge 2~cmH\textsubscript{2}O, retard de valve 20~ms) : valeurs d'ingénieur plausibles, non issues de la fiche technique de la LEON PLUS.
+\end{itemize}
+
+\section{Conclusion}
+
+Le simulateur résout les équations annoncées avec une précision proche de l'erreur d'arrondi, conserve la matière et donne les mêmes résultats en Python et en Julia. Sa \emph{validation} physiologique reste à faire. La prochaine étape naturelle est de brancher un poumon de test de résistance et de compliance connues sur une vraie station LEON PLUS, puis de comparer les courbes mesurées aux courbes simulées.
+\newpage
+
+% ====================== CONCLUSION GÉNÉRALE ======================
+\chapter*{CONCLUSION GÉNÉRALE}
+\addcontentsline{toc}{chapter}{CONCLUSION GÉNÉRALE}
+\markboth{CONCLUSION GÉNÉRALE}{}
+
+Ce stage, effectué au sein du CETEMBH, avait pour objet la conception et la simulation d'un respirateur d'anesthésie inspiré de la station LEON PLUS. Il a abouti à un simulateur dans lequel le mélangeur de gaz, le vaporisateur, le circuit circulaire, le ventilateur et le poumon du patient forment un seul système d'équations différentielles, intégré en temps réel et piloté par un micrologiciel indépendant qui implémente huit modes de fonctionnement.
+
+Le travail a aussi été un exercice d'esprit critique. Le premier prototype produisait des courbes d'apparence plausible, mais son analyse a montré que l'effort du patient n'avait pas de sens physique, que la matière n'était pas conservée et que des écrêtages masquaient les défaillances. La refonte a remplacé ces artifices par des équations explicites et par une suite de 75 tests qui comparent le simulateur à des solutions exactes. Une leçon en ressort : en ingénierie biomédicale, des courbes réalistes ne prouvent rien tant qu'on n'a pas vérifié ce qui les produit.
+
+Sur le plan personnel, ce stage m'a permis de mettre en pratique la physiologie respiratoire, la modélisation des systèmes dynamiques, les méthodes numériques et le développement logiciel, et de découvrir le fonctionnement d'un centre technique biomédical.
+
+Plusieurs prolongements sont possibles. Le plus important est la validation expérimentale sur poumon de test avec une vraie station LEON PLUS. Viennent ensuite l'enrichissement du modèle patient (deux compartiments, réserves sanguines de gaz, commande ventilatoire sensible au CO\textsubscript{2}, absorption de l'agent anesthésique), puis l'utilisation du simulateur comme outil de formation, grâce à la vue animée du circuit qui rend visible le trajet des gaz dans la machine.
+\newpage
+
+% ====================== RÉFÉRENCES BIBLIOGRAPHIQUES ======================
+\renewcommand{\bibname}{RÉFÉRENCES BIBLIOGRAPHIQUES}
+\begin{thebibliography}{99}
+
+\bibitem{west_physiologie_respiratoire}
+J.B.~West, \textit{Physiologie respiratoire}, 9\textsuperscript{e} édition, Maloine, 2016.
+
+\bibitem{hedenstierna_gas_exchange}
+G.~Hedenstierna, «~Gas exchange during anaesthesia~», \textit{British Journal of Anaesthesia}, vol.~64, n\textsuperscript{o}~4, pp.~507--514, 1990.
+
+\bibitem{brismar_atelectasis}
+B.~Brismar \emph{et al.}, «~Pulmonary densities during anesthesia with muscular relaxation~», \textit{Anesthesiology}, vol.~62, n\textsuperscript{o}~4, pp.~422--428, 1985.
+
+\bibitem{hedenstierna_atelectasis_2000}
+G.~Hedenstierna et L.~Edmark, «~The effects of anesthesia and muscle paralysis on the respiratory system~», \textit{Intensive Care Medicine}, vol.~26, n\textsuperscript{o}~10, pp.~1367--1373, 2000.
+
+\bibitem{eisenkraft_evolution_anesthesia}
+J.B.~Eisenkraft, «~The anesthesia machine: past, present, and future~», \textit{Anesthesiology Clinics of North America}, vol.~18, n\textsuperscript{o}~4, pp.~691--714, 2000.
+
+\bibitem{fahy_lung_mechanics_2000}
+J.V.~Fahy \emph{et al.}, «~Lung mechanics during laparoscopic surgery~», \textit{Anesthesia \& Analgesia}, vol.~91, n\textsuperscript{o}~3, pp.~616--622, 2000.
+
+\bibitem{ref_mimic_iii}
+A.E.W.~Johnson \emph{et al.}, «~MIMIC-III, a freely accessible critical care database~», \textit{Scientific Data}, vol.~3, 160035, 2016.
+
+\bibitem{ref_ode_solvers}
+E.~Hairer et G.~Wanner, \textit{Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems}, 2\textsuperscript{e} édition, Springer, 1996.
+
+\bibitem{ref_block_diagram_modeling}
+F.E.~Cellier, \textit{Continuous System Modeling}, Springer, 1991.
+
+\bibitem{ref_HITL}
+R.~Isermann, J.~Schaffnit et S.~Sinsel, «~Hardware-in-the-loop simulation for the design and testing of engine-control systems~», \textit{Control Engineering Practice}, vol.~7, n\textsuperscript{o}~5, pp.~643--653, 1999.
+
+\bibitem{ref_pneumatic_model}
+P.~Beater, \textit{Pneumatic Drives: System Design, Modelling and Control}, Springer, 2007.
+
+\bibitem{ref_open_source_biomedical}
+M.~Baker, «~Open-source software in medical device development~», \textit{Nature Biomedical Engineering}, vol.~1, 0024, 2017.
+
+\bibitem{ref_web_simulation_future}
+K.~Subbarao \emph{et al.}, «~Web-based simulation tools for medical education: a review~», \textit{Journal of Medical Internet Research}, vol.~22, n\textsuperscript{o}~8, e19625, 2020.
+
+\bibitem{aarc2024}
+L.T.~Goodfellow \emph{et al.}, «~AARC Clinical Practice Guideline: Patient-Ventilator Assessment~», \textit{Respiratory Care}, vol.~69, n\textsuperscript{o}~8, pp.~1042--1054, 2024. DOI~: 10.4187/respcare.12007.
+
+\bibitem{futier2013}
+E.~Futier \emph{et al.}, «~A trial of intraoperative low-tidal-volume ventilation in abdominal surgery~», \textit{New England Journal of Medicine}, vol.~369, n\textsuperscript{o}~5, pp.~428--437, 2013. DOI~: 10.1056/NEJMoa1301082.
+
+\bibitem{provhilo2014}
+PROVE Network Investigators, «~High versus low positive end-expiratory pressure during general anaesthesia for open abdominal surgery (PROVHILO trial)~», \textit{The Lancet}, vol.~384, pp.~495--503, 2014. DOI~: 10.1016/S0140-6736(14)60416-5.
+
+\bibitem{asa_monitoring}
+American Society of Anesthesiologists, \textit{Standards for Basic Anesthetic Monitoring}, \url{https://www.asahq.org/standards-and-practice-parameters/standards-for-basic-anesthetic-monitoring}.
+
+\bibitem{leon_product}
+Löwenstein Medical, \textit{Leon plus}, présentation du produit, \url{https://loewensteinmedical.com/en/anesthesia/leon-plus/}.
+
+\bibitem{leon_datasheet}
+Löwenstein Medical, \textit{Leon plus: Your anesthesia assistant}, fiche technique, \url{https://loewensteinmedical.com/media/user_upload/pdf/datenblatt/leon-plus-anaesthesia-datasheet-english.pdf}.
+
+\bibitem{mimic_perform}
+P.H.~Charlton, \textit{MIMIC PERform Datasets}, version~1.0, Zenodo, 2022. DOI~: 10.5281/zenodo.6950488.
+
+\bibitem{mathworks_hil}
+MathWorks, \textit{Real-Time Simulation and Testing: Hardware-in-the-Loop}, présentation technique, 2020, \url{https://www.mathworks.com/videos/real-time-simulation-and-testing-hardware-in-the-loop-1597995453572.html}.
+
+\bibitem{iso80601}
+ISO, \textit{ISO 80601-2-13:2022 -- Medical electrical equipment -- Part 2-13: Particular requirements for basic safety and essential performance of an anaesthetic workstation}.
+
+\bibitem{iso14971}
+ISO, \textit{ISO 14971:2019 -- Medical devices -- Application of risk management to medical devices}.
+
+\bibitem{ref_vam}
+S.~Lampotang \emph{et al.}, \textit{Virtual Anesthesia Machine (VAM)}, University of Florida, \url{https://vam.anest.ufl.edu}.
+
+\bibitem{ref_simscape_vent}
+MathWorks, «~Medical Ventilator with Lung Model~», exemple de la documentation Simscape, \url{https://www.mathworks.com/help/simscape/}.
+
+\bibitem{ref_biogears}
+Applied Research Associates, \textit{BioGears Physiology Engine -- Anesthesia Machine Methodology}, \url{https://www.biogearsengine.com}.
+
+\end{thebibliography}
+\newpage
+
+% ====================== ANNEXES ======================
+\appendix
+
+\chapter{Guide d'exécution du simulateur}
+\label{annexe:A}
+
+Les commandes suivantes s'exécutent depuis le dossier du projet.
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+# Mode A : simulation sans interface, avec tracés
+python leon_plant.py --mode PCV --R 10 --C 30 --effort 4
+# Mode A : interface LEON PLUS
+python patient_monitor.py
+# Mode B : toutes les expériences du laboratoire
+python respiratory_lab.py all --save
+# Suite de vérification
+python -m unittest test_components test_respiratory -v
+# Parité Python--Julia (démarre le serveur Julia)
+python -m unittest test_julia_parity -v
+\end{lstlisting}
+
+\chapter{Paramètres par défaut du modèle}
+\label{annexe:B}
+
+\begin{table}[H]
+\centering
+\caption{Principaux paramètres par défaut}
+\label{tab:parametres}
+\small
+\begin{tabular}{lr}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Volume courant (VCV) & 500 mL \\
+Fréquence & 12 cycles/min \\
+Temps inspiratoire & 1,0 s \\
+Débit inspiratoire (VCV) & 30 L/min \\
+Pression contrôlée / aide inspiratoire (au-dessus de la PEP) & 15 / 10 cmH\textsubscript{2}O \\
+PEP & 5 cmH\textsubscript{2}O \\
+Seuil de déclenchement & $-2$ cmH\textsubscript{2}O \\
+Cyclage PSV & 25 \% du débit de pointe \\
+Délai d'apnée & 30 s \\
+Alarme de pression haute / coupure de sécurité & 40 / 45 cmH\textsubscript{2}O \\
+Volume / compliance pièce en Y et tuyaux & 50 mL / 2 mL/cmH\textsubscript{2}O \\
+Volume / compliance du soufflet & 1000 mL / 500 mL/cmH\textsubscript{2}O \\
+Résistance inspiratoire / expiratoire & 2 / 5 cmH\textsubscript{2}O·s/L \\
+Soupape de décharge / de dépression & 2 / 1 cmH\textsubscript{2}O \\
+Constante de temps de la valve inspiratoire & 20 ms \\
+Capacité de l'absorbeur & 6,69 mol CO\textsubscript{2} \\
+$\dot V_{CO_2}$ / $\dot V_{O_2}$ & 200 / 250 mL/min \\
+Pas d'intégration & 2,5 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+\newpage
+
+% ====================== RÉSUMÉ ======================
+\chapter*{RÉSUMÉ}
+\addcontentsline{toc}{chapter}{RÉSUMÉ}
+\markboth{RÉSUMÉ}{}
+
+Ce rapport présente le stage d'été effectué au CETEMBH, consacré à la conception et à la simulation d'un respirateur d'anesthésie inspiré de la station LEON PLUS. Le simulateur réalisé couple, dans un seul système d'équations différentielles, le mélangeur de gaz, le vaporisateur de sévoflurane, le circuit circulaire avec absorbeur de CO\textsubscript{2}, le ventilateur et un poumon à un compartiment soumis à un effort musculaire explicite. Les bilans de matière sont faits espèce par espèce et la conservation est contrôlée en permanence. Un micrologiciel indépendant implémente huit modes (VCV, PCV, S-PCV, PSV, SIMV, MAN/SPONT, MON, HLM), les alarmes et les sécurités ; une interface PyQt reproduit l'écran de l'appareil et anime le trajet des gaz dans le circuit. Le modèle est intégré par RK4 avec un pas de 2,5~ms, environ dix fois plus vite que le temps réel, et un moteur équivalent en Julia est accessible par ZeroMQ. Une suite de 75 tests compare le simulateur à des solutions analytiques et vérifie la conservation de la matière et la parité Python--Julia. La validation physiologique sur poumon de test reste à réaliser.
+
+\vfill
+\noindent\textbf{Mots-clés :} respirateur d'anesthésie, simulation en boucle fermée (SIL), modélisation pneumatique, Python, Julia, interface homme-machine.
+\newpage
+
+% ====================== ABSTRACT ======================
+\chapter*{ABSTRACT}
+\addcontentsline{toc}{chapter}{ABSTRACT}
+\markboth{ABSTRACT}{}
+
+This report presents a summer internship at CETEMBH on the design and simulation of an anesthesia ventilator modelled on the LEON PLUS workstation. The simulator couples the gas mixer, the sevoflurane vaporizer, the circle breathing system with its CO\textsubscript{2} absorber, the ventilator and a single-compartment lung driven by an explicit muscle effort in one system of ordinary differential equations. Mass balances are written per gas species, and conservation is checked continuously. Separate firmware implements eight modes (VCV, PCV, S-PCV, PSV, SIMV, MAN/SPONT, MON, HLM) with alarms and safety interlocks. A PyQt interface replicates the device screen and animates the gas flow through the circuit. The model is integrated with RK4 at a 2.5~ms step, about ten times faster than real time, and an equivalent Julia engine is available over ZeroMQ. A suite of 75 tests checks the simulator against analytical solutions, mass conservation and Python--Julia parity. Physiological validation on a test lung remains to be done.
+
+\vfill
+\noindent\textbf{Keywords:} anesthesia ventilator, software-in-the-loop simulation, pneumatic modeling, Python, Julia, human-machine interface.
+\newpage
+
+\end{document}
