@@ -58,11 +58,6 @@ def pulse(area: float, width: float, t0: float = 0.0) -> Excitation:
     return lambda t: h if t0 <= t < t0 + width else 0.0
 
 
-def impulse_approx(area: float, width: float, t0: float = 0.0) -> Excitation:
-    """Finite-width, finite-area approximation of area·δ(t − t0)."""
-    return pulse(area, width, t0)
-
-
 def sine(amp: float, freq: float, phase: float = 0.0) -> Excitation:
     w = 2 * math.pi * freq
     return lambda t: amp * math.sin(w * t + phase)
@@ -79,10 +74,6 @@ def chirp(amp: float, f0: float, f1: float, T: float) -> Excitation:
     """Logarithmic frequency sweep f0 → f1 over T seconds."""
     k = math.log(f1 / f0) / T
     return lambda t: amp * math.sin(2 * math.pi * f0 * (math.exp(k * t) - 1.0) / k) if t <= T else 0.0
-
-
-def arbitrary(fn: Excitation) -> Excitation:
-    return fn
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +392,6 @@ def exp_impulse(lab, amp, dt, **_):
 
 
 def exp_sine(lab, amp, dt, freq, **_):
-    import matplotlib.pyplot as plt
     P = _u_si(lab, amp)
     T = max(6 * lab.tau, 4 / freq)
     num = lab.simulate(sine(P, freq), T, min(dt, 1 / (200 * freq)))

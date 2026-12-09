@@ -9,12 +9,12 @@ from __future__ import annotations
 import copy
 import math
 from abc import ABC, abstractmethod
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, Optional, Tuple
 
 import numpy as np
 
 from constants import *
-from utils import cc, ClinicalConverter
+from utils import cc
 
 # 1.  Integrator (shared by the plant and the response laboratory)
 # ---------------------------------------------------------------------------
@@ -95,10 +95,6 @@ class GasMixture:
             ) / n1
         self.total_moles = n1
         self.normalise()
-
-    def remove_flow(self, n_removed: float) -> None:
-        """Remove n_removed moles (composition unchanged)."""
-        self.total_moles = max(0.0, self.total_moles - n_removed)
 
     def clone(self) -> 'GasMixture':
         return copy.deepcopy(self)

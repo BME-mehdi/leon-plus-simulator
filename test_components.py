@@ -6,12 +6,10 @@ Usage: `python3 -m unittest test_components`
 Contains tests to ensure gas mixing, interlocks, CO2 absorption, and lung compliances function correctly.
 """
 from __future__ import annotations
-import copy
-from typing import Dict, List, Optional, Tuple
 
 import unittest
 from constants import *
-from utils import cc, ClinicalConverter
+from utils import cc
 from physics import *
 from components import *
 

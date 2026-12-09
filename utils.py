@@ -7,8 +7,6 @@ Provides `ClinicalConverter` (alias `cc`) to easily convert SI units to clinical
 """
 from __future__ import annotations
 
-from constants import *
-
 # 1.  ClinicalConverter
 # ---------------------------------------------------------------------------
 
@@ -29,8 +27,6 @@ class ClinicalConverter:
     def m3s_to_lpm(v: float)  -> float:  return v * 60_000.0
     @staticmethod
     def lps_to_m3s(v: float)  -> float:  return v * 1.0e-3
-    @staticmethod
-    def pa_to_bar(v: float)   -> float:  return v / 1.0e5
 
 
 cc = ClinicalConverter

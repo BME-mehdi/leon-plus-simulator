@@ -55,8 +55,11 @@ class TestJuliaParity(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls.jl.socket.close(linger=0)
+        cls.jl.context.term()
         cls.server.terminate()
         cls.server.wait(timeout=10)
+        cls.server.stdout.close()
 
     def _compare(self, mode, R, C, effort):
         py = AnesthesiaMachinePlant()

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conception et simulation d'un respirateur d'anesthésie</title>
+
+  <!-- Engine core + reset (bundled locally in assets/vendor so the deck works offline) -->
+  <link rel="stylesheet" href="assets/vendor/reveal/reset.css" />
+  <link rel="stylesheet" href="assets/vendor/reveal/reveal.css" />
+
+  <!-- Fonts: editorial serif for titles (echoes the report's Computer Modern), clean sans for body, mono for labels -->
+  <link rel="stylesheet" href="assets/vendor/fonts/fonts.css" />
+
+  <!-- Math rendering -->
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
+
+  <style>
+    /* ===========================================
+       THEME — generated per deck. Edit these to restyle everything.
+       =========================================== */
+    :root {
+      /* Palette — white paper + the cover's dark-blue rule */
+      --bg:            #FFFFFF;
+      --bg-alt:        #F3F5FA;
+      --text:          #141A2E;
+      --text-muted:    #556079;
+      --line:          #D3D9E6;
+      --accent:        #1A3A9E;
+      --accent-2:      #8FA3D9;
+      --on-accent:     #FFFFFF;
+
+      /* Typography */
+      --font-display:  'Crimson Pro', 'Latin Modern Roman', Georgia, serif;
+      --font-body:     'Source Sans 3', 'Helvetica Neue', Arial, sans-serif;
+      --font-mono:     'JetBrains Mono', ui-monospace, monospace;
+      --fs-title:      72px;
+      --fs-sub:        40px;
+      --fs-body:       30px;
+      --fs-label:      20px;
+
+      /* Exhibit style: hairline borders, square-ish corners, no shadows */
+      --radius:        4px;
+    }
+
+    /* ===========================================
+       BASE — map the engine surfaces to our theme
+       =========================================== */
+    .reveal { font-family: var(--font-body); color: var(--text); font-size: var(--fs-body); }
+    .reveal h1, .reveal h2, .reveal h3 { font-family: var(--font-display); color: var(--text); text-transform: none; font-weight: 600; letter-spacing: 0; }
+    .reveal-viewport, html, body { background: var(--bg); }
+    .reveal .progress { color: var(--accent); height: 4px; }
+    .reveal .controls { color: var(--accent); }
+    .reveal p { margin: 0; line-height: 1.35; }
+
+    .reveal .slides section { height: 1080px; overflow: hidden; background: var(--bg); }
+
+    .frame {
+      position: absolute;
+      inset: 0;
+      padding: 56px 120px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 32px;
+      box-sizing: border-box;
+      text-align: left;
+    }
+
+    /* ===========================================
+       RECURRING ELEMENTS — the cover's blue rules, top and bottom
+       =========================================== */
+    .chrome-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px;
+                   padding-bottom: 14px; border-bottom: 3px solid var(--accent);
+                   font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+    .chrome-head .section-label { color: var(--accent); font-weight: 600; }
+    .chrome-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 40px;
+                   padding-top: 14px; border-top: 3px solid var(--accent);
+                   font-size: var(--fs-label); color: var(--text-muted); }
+    .chrome-foot > * { min-width: 0; }
+    .chrome-foot .takeaway { flex: 1 1 auto; min-width: 0; font-size: 26px; color: var(--text); overflow-wrap: break-word; }
+    .chrome-foot [data-page] { flex: 0 0 auto; white-space: nowrap; font-family: var(--font-mono); }
+    .body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+    .action-title { font-size: var(--fs-title); line-height: 1.06; max-width: 1600px; margin: 0; }
+
+    /* ===========================================
+       TITLE SLIDE — mirrors the report cover
+       =========================================== */
+    .title-slide { padding: 48px 120px 44px; gap: 0; justify-content: flex-start; }
+    .logo-row { display: grid; grid-template-columns: 1fr 1.4fr 1fr; align-items: center; gap: 40px; }
+    .logo { display: flex; align-items: center; gap: 18px; }
+    .logo img { height: 96px; width: auto; margin: 0; }
+    .logo.center { justify-content: center; }
+    .logo.right { justify-content: flex-end; }
+    .logo span { font-size: 18px; line-height: 1.25; font-weight: 600; color: var(--text); }
+    .cover-rule { border-top: 3px solid var(--accent); margin: 26px 0 0; }
+    .cover-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; }
+    .cover-kicker { font-family: var(--font-display); font-size: 48px; font-weight: 600; }
+    .cover-class { font-size: 26px; color: var(--text-muted); max-width: 1300px; }
+    .cover-by { font-size: 22px; color: var(--text-muted); margin-top: 18px; }
+    .cover-name { font-family: var(--font-display); font-size: 44px; font-weight: 700; }
+    .cover-title-block { width: 1300px; border-top: 1px solid var(--text); border-bottom: 1px solid var(--text); padding: 26px 0 30px; margin-top: 18px; }
+    .cover-title-block .lab { font-size: 22px; color: var(--text-muted); font-weight: 600; }
+    .cover-title { font-family: var(--font-display); font-size: 76px; font-weight: 700; line-height: 1.05; margin: 10px 0 0; }
+    .cover-meta { display: flex; justify-content: space-between; width: 100%; font-size: 24px; margin-bottom: 18px; }
+    .cover-meta b { font-weight: 600; }
+    .cover-meta i { font-style: italic; font-weight: 600; }
+
+    /* ===========================================
+       EXHIBIT — circuit topology (SVG, drawn in theme colours)
+       =========================================== */
+    .split { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: center; }
+    .circuit { width: 100%; height: auto; }
+    .circuit .node rect { fill: var(--bg-alt); stroke: var(--text); stroke-width: 2; }
+    .circuit .node.key rect { fill: var(--accent); stroke: var(--accent); }
+    .circuit .node text { font-family: var(--font-body); font-size: 24px; fill: var(--text); text-anchor: middle; dominant-baseline: middle; }
+    .circuit .node.key text { fill: var(--on-accent); font-weight: 600; }
+    .circuit .node.valve rect { stroke-dasharray: 7 5; fill: #fff; }
+    .circuit .pipe { stroke: var(--text-muted); stroke-width: 3; fill: none; }
+    .circuit .pipe.ins { stroke: var(--accent); stroke-width: 4; }
+    .circuit .tag { font-family: var(--font-mono); font-size: 19px; fill: var(--text-muted); }
+    .circuit .tag.acc { fill: var(--accent); font-weight: 600; }
+    .facts { display: flex; flex-direction: column; gap: 26px; }
+    .fact { border-left: 4px solid var(--accent); padding: 6px 0 6px 24px; }
+    .fact .lab { display: block; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+    .fact p { font-size: 28px; }
+    .eq { font-size: 30px; }
+
+    /* ===========================================
+       MORE EXHIBITS
+       =========================================== */
+    /* Plan: numbered rail */
+    .rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 48px; }
+    .rail .item { border-top: 3px solid var(--line); padding-top: 18px; }
+    .rail .item.is-key { border-top-color: var(--accent); }
+    .rail .num { font-family: var(--font-mono); font-size: 22px; color: var(--accent); font-weight: 600; }
+    .rail h3 { font-size: 40px; margin: 6px 0 8px; }
+    .rail p { font-size: 26px; color: var(--text-muted); }
+
+    /* Flow: card-and-arrow */
+    .flow  { display: flex; align-items: stretch; }
+    .step  { flex: 1; min-width: 0; padding: 36px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-alt); }
+    .step .lab { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+    .step h3 { font-size: 40px; margin: 10px 0 12px; }
+    .step p { font-size: 27px; }
+    .step.is-key { background: var(--accent); border-color: var(--accent); }
+    .step.is-key h3, .step.is-key p, .step.is-key .lab { color: var(--on-accent); }
+    .step.is-no { background: #fff; border-style: dashed; }
+    .arrow { flex: 0 0 150px; min-width: 0; position: relative; display: grid; place-items: center; }
+    .arrow::before { content: ''; position: absolute; left: 14px; right: 14px; top: 50%; border-top: 2px solid var(--text-muted); }
+    .arrow::after  { content: ''; position: absolute; right: 14px; top: calc(50% - 7px); border: 7px solid transparent; border-left-color: var(--text-muted); border-right: 0; }
+    .arrow .lab { position: relative; z-index: 1; width: 100%; box-sizing: border-box; padding: 0 6px; transform: translateY(34px);
+                  text-align: center; font-family: var(--font-mono); font-size: 19px; color: var(--text-muted); overflow-wrap: anywhere; background: var(--bg); }
+
+    /* Metric panel */
+    .metrics { display: grid; gap: 24px; }
+    .metrics.cols-2 { grid-template-columns: 1fr 1fr; }
+    .metrics.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .metric { border-top: 3px solid var(--line); padding-top: 14px; }
+    .metric.is-key { border-top-color: var(--accent); }
+    .metric .big { font-family: var(--font-display); font-size: 68px; font-weight: 700; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+    .metric.is-key .big { color: var(--accent); }
+    .metric .big small { font-size: 30px; font-weight: 600; color: var(--text-muted); }
+    .metric .lab { display: block; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); margin-top: 10px; }
+    .metric p { font-size: 24px; margin-top: 6px; }
+
+    /* Tables */
+    .tbl { width: 100%; border-collapse: collapse; font-size: 27px; }
+    .tbl th { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); text-align: left; font-weight: 600;
+              padding: 10px 18px; border-bottom: 2px solid var(--text); }
+    .tbl td { padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .tbl td:first-child { font-weight: 700; white-space: nowrap; }
+    .tbl tr.is-key td { background: var(--bg-alt); }
+    .tbl tr.is-key td:first-child { color: var(--accent); }
+
+    /* Equation stack */
+    .eqs { display: flex; flex-direction: column; gap: 22px; }
+    .eqrow { display: grid; grid-template-columns: 300px 1fr; align-items: center; gap: 32px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+    .eqrow .lab { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent); font-weight: 600; }
+    .eqrow .eq { font-size: 32px; }
+    .eqrow .note { grid-column: 2; font-size: 24px; color: var(--text-muted); margin-top: -6px; }
+
+    /* Figures */
+    .fig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; height: 100%; }
+    .fig img { max-width: 100%; max-height: 640px; object-fit: contain; margin: 0; border: 1px solid var(--line); }
+    .fig img.bare { border: 0; }
+    .fig .cap { font-family: var(--font-mono); font-size: 19px; color: var(--text-muted); }
+    .two-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+    .two-figs img { max-height: 600px; }
+    .crop-top { overflow: hidden; border: 1px solid var(--line); max-height: 640px; }
+    .crop-top img { display: block; border: 0; margin: -30px 0 0; max-height: none; height: 670px; width: auto; }
+
+    /* Cards grid (objectives) */
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+    .card { border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: 28px; background: var(--bg-alt); }
+    .card .num { font-family: var(--font-mono); font-size: 22px; color: var(--accent); font-weight: 600; }
+    .card h3 { font-size: 38px; margin: 8px 0 12px; }
+    .card p { font-size: 26px; }
+
+    /* Two-column comparison */
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+    .compare h3 { font-size: 40px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
+    .compare .accent h3 { border-bottom-color: var(--accent); color: var(--accent); }
+    .compare ul { margin: 0; padding-left: 28px; display: flex; flex-direction: column; gap: 14px; }
+    .compare li { font-size: 28px; line-height: 1.3; }
+
+    /* Closing */
+    .closing { justify-content: center; align-items: center; text-align: center; gap: 28px; }
+    .closing .cover-rule { width: 100%; }
+    .closing h1 { font-size: 110px; margin: 0; }
+    .closing p { font-size: 30px; color: var(--text-muted); }
+
+    /* Highlighted equation row: the one the audience should read */
+    .eqrow.is-key { background: var(--bg-alt); border-left: 5px solid var(--accent); padding: 12px 0 14px 20px; border-bottom-color: transparent; }
+
+    /* Native architecture exhibit: layered boxes with labelled connectors */
+    .arch { display: grid; grid-template-columns: 1fr 90px 1fr 90px 1fr 90px 1fr 90px 1.15fr; align-items: stretch; row-gap: 34px; }
+    .arch .box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-alt); padding: 22px 22px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .arch .box .lab { font-family: var(--font-mono); font-size: 19px; color: var(--text-muted); }
+    .arch .box h3 { font-size: 34px; margin: 6px 0 8px; line-height: 1.1; }
+    .arch .box p { font-size: 23px; color: var(--text-muted); }
+    .arch .box.is-key { background: var(--accent); border-color: var(--accent); }
+    .arch .box.is-key h3, .arch .box.is-key p, .arch .box.is-key .lab { color: var(--on-accent); }
+    .arch .box.dash { background: #fff; border-style: dashed; border-color: var(--text-muted); }
+    .arch .link { position: relative; display: grid; place-items: center; }
+    .arch .link::before { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; border-top: 2px solid var(--text-muted); }
+    .arch .link::after { content: '⇄'; position: relative; font-size: 30px; color: var(--text-muted); background: var(--bg); padding: 0 4px; }
+    .arch .vlink { grid-column: span 1; display: grid; place-items: center; font-family: var(--font-mono); font-size: 19px; color: var(--text-muted); }
+
+    /* Native dataflow exhibit: a loop rail */
+    .loop { display: flex; flex-direction: column; gap: 0; }
+    .loop .row { display: flex; align-items: stretch; }
+    .loop .back { margin: 0 75px; height: 70px; border: 2px solid var(--text-muted); border-top: 0; border-radius: 0 0 12px 12px; position: relative; }
+    .loop .back span { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); background: var(--bg); padding: 0 14px;
+                       font-family: var(--font-mono); font-size: 21px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+    .loop .side { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 56px; }
+    .loop .side .step { padding: 24px 30px; }
+    .loop .side .step h3 { font-size: 32px; margin: 4px 0 6px; }
+
+    /* Video demo */
+    .demo { display: flex; justify-content: center; align-items: center; height: 100%; }
+    .demo video { max-height: 680px; max-width: 100%; border: 1px solid var(--line); }
+
+    /* Conclusion */
+    .wrap { display: grid; grid-template-columns: 7fr 5fr; gap: 72px; align-items: center; }
+    .bilan { display: flex; flex-direction: column; gap: 22px; }
+    .bilan .it { display: grid; grid-template-columns: 70px 1fr; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+    .bilan .it .num { font-family: var(--font-mono); font-size: 24px; color: var(--accent); font-weight: 700; }
+    .bilan .it p { font-size: 29px; }
+    .thanks { text-align: center; border-top: 3px solid var(--accent); border-bottom: 3px solid var(--accent); padding: 56px 20px; }
+    .thanks h3 { font-size: 76px; margin: 0 0 14px; }
+    .thanks p { font-size: 30px; color: var(--text-muted); }
+
+    /* Cas clinique: one GUI screenshot beside a short fact column */
+    .case { display: grid; grid-template-columns: 8fr 4fr; gap: 48px; align-items: center; min-height: 0; }
+    .case .fig { height: auto; }
+    .case .fig img { max-height: 560px; }
+    .case .facts { gap: 20px; }
+    .case .fact p { font-size: 25px; }
+    .case .metrics { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .case .metric .big { font-size: 56px; }
+    .case-tbl td, .case-tbl th { padding: 9px 16px; }
+    .case-tbl { font-size: 24px; }
+    .eqs.tight .katex-display { margin: 4px 0; }
+    .eqs.tight .eq { font-size: 26px; }
+    .use-tbl td:first-child { white-space: normal; width: 300px; }
+    .use-tbl td:first-child small { display: block; font-weight: 400; font-size: 20px; color: var(--text-muted); margin-top: 4px; }
+    .use-tbl td { font-size: 23px; line-height: 1.3; }
+    .use-tbl th.ok { color: var(--accent); }
+    .case-tbl .t { font-family: var(--font-mono); color: var(--text-muted); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- TITLE SLIDE — mirrors the report cover -->
+      <section>
+        <div class="frame title-slide">
+          <div class="logo-row">
+            <div class="logo"><img src="assets/img1.png" alt="ISTMT" /><span>Institut Supérieur<br/>des Technologies Médicales<br/>de Tunis</span></div>
+            <div class="logo center"><img src="assets/img2.png" alt="République tunisienne" /><span>Ministère de l'Enseignement Supérieur<br/>et de la Recherche Scientifique</span></div>
+            <div class="logo right"><img src="assets/img4.png" alt="Université Tunis El Manar" /><span>Université<br/>Tunis El Manar</span></div>
+          </div>
+          <div class="cover-rule"></div>
+          <div class="cover-body">
+            <div class="cover-kicker">Rapport de Stage d'été</div>
+            <div class="cover-class">Première année cycle ingénieur en génie biomédical — Technologies Innovantes en Santé</div>
+            <div class="cover-by">Présenté par</div>
+            <div class="cover-name">El Aissi Mehdi</div>
+            <div class="cover-title-block">
+              <div class="lab">Titre du stage</div>
+              <h1 class="cover-title">Conception et simulation<br/>d'un respirateur d'anesthésie</h1>
+            </div>
+          </div>
+          <div class="cover-meta"><b>Encadrante : Mme Sihem Meftehi</b><i>Année universitaire 2025–2026</i></div>
+          <div class="cover-rule" style="margin:0"></div>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:30 · cumul 0:30</b></p><p>Bonjour. Je vous présente mon stage d'été, effectué du 1er au 30 juin 2026 au CETEMBH, sous l'encadrement de Mme Sihem Meftehi. Le sujet : concevoir et simuler un respirateur d'anesthésie inspiré de la station LEON PLUS. Je partirai du problème et du premier prototype, puis je présenterai le modèle, la méthode numérique et le logiciel, avant les résultats et les limites.</p><p><b>→ Transition :</b> Commençons par la raison d'être du projet.</p><p><b>★ À retenir :</b> Un stage, un sujet, un plan en une phrase.</p><p><b>? Si le jury demande</b></p><ul><li><b>Quel lien avec le CETEMBH ?</b> Le centre entretient et contrôle des stations d'anesthésie, dont des LEON PLUS. Le simulateur aide à comprendre la machine et à former les techniciens, et le centre dispose de poumons de test pour le valider.</li></ul></aside>
+      </section>
+
+      <!-- 01 PROBLÉMATIQUE -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">01 · Problématique</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Un algorithme de ventilation ne peut pas être essayé sur un patient : il faut le simuler</h2>
+          <div class="body">
+            <div class="flow">
+              <div class="step"><span class="lab">Besoin</span><h3>Nouvel algorithme</h3><p>Mode, réglage ou alarme à évaluer avant tout usage clinique.</p></div>
+              <div class="arrow"><span class="lab">risque</span></div>
+              <div class="step is-no"><span class="lab">Exclu</span><h3>Patient réel</h3><p>Une erreur de pression ou de gaz peut léser le poumon.</p></div>
+              <div class="arrow"><span class="lab">alternative</span></div>
+              <div class="step is-key"><span class="lab">Ce stage</span><h3>Simulation en boucle fermée</h3><p>Micrologiciel et patient simulés (SIL), inspirés de la LEON PLUS.</p></div>
+              <div class="arrow"><span class="lab">ensuite</span></div>
+              <div class="step"><span class="lab">Objectif</span><h3>Banc HITL</h3><p>Contrôleur matériel réel face au modèle.</p></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Avec C = 50 mL/cmH₂O, 2 cmH₂O d'écart à la pièce en Y, c'est 100 mL délivrés en plus ou en moins.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 1:20</b></p><p>Un respirateur d'anesthésie est un équipement critique : on ne peut pas essayer un nouveau mode ou une nouvelle alarme sur un patient. L'enjeu se chiffre facilement : avec une compliance de 50 mL par cmH₂O, 2 cmH₂O d'écart représentent 100 mL, soit 20 % d'un volume courant de 500 mL. J'ai donc construit une simulation en boucle fermée, de type Software-in-the-Loop : le micrologiciel et le patient sont tous deux simulés. L'étape suivante serait le Hardware-in-the-Loop, avec un vrai contrôleur face au modèle.</p><p><b>→ Transition :</b> Pour simuler, il faut d'abord décrire ce qui se passe côté patient.</p><p><b>★ À retenir :</b> On ne teste pas sur un patient, donc on simule. Ce stage s'arrête au SIL.</p><p><b>? Si le jury demande</b></p><ul><li><b>Différence entre SIL et HITL ?</b> En SIL, micrologiciel et procédé sont deux programmes. En HITL, le micrologiciel tourne sur un vrai matériel qui commande le modèle en temps réel. Ici : SIL, avec une architecture prévue pour le HITL.</li><li><b>Pourquoi pas directement la vraie machine ?</b> La simulation permet aussi de reproduire exactement un scénario et de voir des grandeurs invisibles sur l'appareil, comme la pression alvéolaire.</li></ul></aside>
+      </section>
+
+      <!-- 02 CONTEXTE — mécanique respiratoire -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">02 · Contexte</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Deux paramètres, R et C, fixent la réponse du patient au respirateur</h2>
+          <div class="body">
+            <div class="split">
+              <div class="eqs">
+                <div class="eqrow"><span class="lab">Compliance</span><p class="eq" data-tex="C_{rs} = \dfrac{\Delta V}{\Delta P_{el}}"></p></div>
+                <div class="eqrow"><span class="lab">Résistance</span><p class="eq" data-tex="\Delta P_{res} = R_{rs}\,Q"></p></div>
+                <div class="eqrow"><span class="lab">Constante de temps</span><p class="eq" data-tex="\tau = R_{rs}\,C_{rs}"></p></div>
+                <div class="eqrow"><span class="lab">Pression motrice</span><p class="eq" data-tex="C_{rs} \simeq \dfrac{V_T}{P_{plat} - PEP}"></p></div>
+              </div>
+              <div class="metrics cols-2">
+                <div class="metric"><div class="big">0,25 <small>s</small></div><span class="lab">τ</span><p>R = 5 cmH₂O·s/L, C = 50 mL/cmH₂O</p></div>
+                <div class="metric"><div class="big">500 <small>mL</small></div><span class="lab">volume insufflé</span><p>à 0,5 L/s, PEP 5 cmH₂O</p></div>
+                <div class="metric"><div class="big">15 <small>cmH₂O</small></div><span class="lab">plateau</span><p>composante élastique seule</p></div>
+                <div class="metric is-key"><div class="big">17,5 <small>cmH₂O</small></div><span class="lab">crête</span><p>+ 2,5 cmH₂O résistifs</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Exemple illustratif : la différence crête − plateau mesure la résistance.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 1:00 · cumul 2:20</b></p><p>Deux paramètres suffisent à décrire la réponse du patient. La compliance mesure la distensibilité du poumon, la résistance s'oppose au débit, et leur produit donne la constante de temps : ici 0,25 seconde. Prenons 500 mL insufflés à 0,5 litre par seconde, avec une PEP de 5. La partie élastique ajoute 500 sur 50, soit 10 cmH₂O : le plateau est à 15. La partie résistive ajoute 5 fois 0,5, soit 2,5 : la crête est à 17,5. La différence crête moins plateau mesure donc la résistance. Sous anesthésie, ces valeurs changent, car la capacité résiduelle chute et des atélectasies apparaissent.</p><p><b>→ Transition :</b> Voyons maintenant la machine qui agit sur ce patient.</p><p><b>★ À retenir :</b> L'exemple 15 / 17,5 cmH₂O : à savoir sans regarder la diapo.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi τ est-elle importante ?</b> C'est le temps caractéristique de remplissage et de vidange. Il faut 3 à 5 τ d'expiration pour vider le poumon, sinon de l'air reste piégé (auto-PEP). Elle fixe aussi la fréquence de coupure : 1/(2πτ) ≈ 0,64 Hz.</li><li><b>Quelle est la pression motrice ici ?</b> P<sub>plat</sub> − PEP = 10 cmH₂O.</li></ul></aside>
+      </section>
+
+      <!-- 02 CONTEXTE — station, modes et objectifs -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">02 · Contexte et objectifs</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">La station impose un débit ou une pression ; le simulateur doit reproduire ce couplage</h2>
+          <div class="body">
+            <div class="split" style="grid-template-columns: 7fr 5fr; align-items:start">
+              <table class="tbl">
+                <thead><tr><th>Mode</th><th>Imposé</th><th>Résultat</th></tr></thead>
+                <tbody>
+                  <tr><td>VCV</td><td>débit constant</td><td>pression</td></tr>
+                  <tr><td>PCV</td><td>pression PEP + ΔP</td><td>débit, volume</td></tr>
+                  <tr><td>PSV</td><td>aide, déclenchée par le patient</td><td>débit, volume</td></tr>
+                  <tr class="is-key"><td>SIMV</td><td>PCV obligatoire + PSV</td><td>mélange</td></tr>
+                </tbody>
+              </table>
+              <div class="bilan">
+                <div class="it"><span class="num">01</span><p><b>Fidélité</b> : circuit, ventilateur et poumon en un seul système d'EDO</p></div>
+                <div class="it"><span class="num">02</span><p><b>Modularité</b> : modèle, micrologiciel, affichage séparés</p></div>
+                <div class="it"><span class="num">03</span><p><b>Temps réel</b> : calcul plus rapide que l'horloge, 30 Hz</p></div>
+                <div class="it"><span class="num">04</span><p><b>Interface</b> : écran LEON PLUS, gaz visibles</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Circuit circulaire : le gaz expiré est réinhalé après passage dans la chaux sodée.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 3:10</b></p><p>La station associe un mélangeur de gaz frais, un vaporisateur, un ventilateur à soufflet et un circuit circulaire : le gaz expiré est réinhalé après passage dans la chaux sodée. Le tableau montre la logique des modes : on impose soit le débit, soit la pression, et l'autre grandeur résulte de la mécanique du patient. Le simulateur doit donc reproduire ce couplage, et non dessiner des courbes. D'où quatre objectifs : la fidélité physique, la modularité, le temps réel et une interface proche de l'appareil.</p><p><b>→ Transition :</b> Le premier prototype ne respectait justement pas ce couplage.</p><p><b>★ À retenir :</b> Imposer une grandeur, l'autre en résulte : c'est ce qui justifie un modèle couplé.</p><p><b>? Si le jury demande</b></p><ul><li><b>Anesthésie ou réanimation : quelle différence ?</b> Le respirateur d'anesthésie réinhale le gaz expiré après avoir retiré le CO₂, ce qui économise l'agent et le gaz. Un respirateur de réanimation rejette le gaz expiré.</li></ul></aside>
+      </section>
+
+      <!-- 03 DÉMARCHE -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">03 · Démarche</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Le premier prototype donnait des courbes plausibles mais physiquement fausses</h2>
+          <div class="body">
+            <table class="tbl">
+              <thead><tr><th>Défaut du prototype</th><th>Conséquence observée</th></tr></thead>
+              <tbody>
+                <tr><td>Effort rejoué</td><td>signal d'impédance thoracique ≠ pression musculaire</td></tr>
+                <tr class="is-key"><td>Débits découplés</td><td>l'effort créait du gaz : poumon à 1920 mL en circuit fermé</td></tr>
+                <tr><td>Circuit ouvert</td><td>la FiO₂ réglée était sans effet</td></tr>
+                <tr><td>Absorbeur</td><td>chaux sodée épuisée en 25 min</td></tr>
+                <tr><td>Consigne PCV</td><td>volume délivré d'environ 40 mL</td></tr>
+                <tr><td>Écrêtages</td><td>défaillances masquées</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Refonte : tous les signaux respiratoires deviennent les variables d'état d'un seul système d'EDO couplé.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 4:00</b></p><p>Le premier prototype donnait des courbes plausibles, mais physiquement fausses. L'effort du patient était un signal d'impédance thoracique rejoué, ce qui n'est pas une pression musculaire. Le défaut le plus grave est surligné : le poumon et le circuit calculaient chacun leur débit, donc l'effort créait du gaz. En circuit fermé, le poumon montait à 1920 mL. La FiO₂ réglée n'avait aucun effet et la chaux sodée s'épuisait en 25 minutes. Des écrêtages masquaient ces défaillances. La leçon : une courbe plausible n'est pas une courbe juste. J'ai donc tout refondu autour d'un seul système d'équations.</p><p><b>→ Transition :</b> Voici l'architecture issue de cette refonte.</p><p><b>★ À retenir :</b> Présenter cet épisode comme une preuve d'esprit critique, pas comme un aveu.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi abandonner les données réelles ?</b> Les données MIMIC donnaient une impédance thoracique, c'est-à-dire le mouvement de la poitrine, conséquence de l'effort et de la machine réunis. L'injecter comme une pression musculaire n'avait pas de sens physique.</li></ul></aside>
+      </section>
+
+      <!-- 03 ARCHITECTURE -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">03 · Architecture</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Le micrologiciel ne voit le modèle qu'à travers des capteurs et des actionneurs</h2>
+          <div class="body">
+            <div class="arch">
+              <div class="box"><span class="lab">leon_gui.py</span><h3>Interface</h3><p>courbes, réglages, schéma animé</p></div>
+              <div class="link"></div>
+              <div class="box"><span class="lab">SimulationEngine</span><h3>Boucle 33 ms</h3><p>rattrape l'horloge réelle</p></div>
+              <div class="link"></div>
+              <div class="box"><span class="lab">leon_control.py</span><h3>Micrologiciel</h3><p>8 modes, alarmes, surveillance</p></div>
+              <div class="link"></div>
+              <div class="box is-key"><span class="lab">interfaces</span><h3>Capteurs / actionneurs</h3><p>seul point de contact</p></div>
+              <div class="link"></div>
+              <div class="box"><span class="lab">components.py</span><h3>Installation</h3><p>mélangeur, circuit, patient</p></div>
+
+              <div style="grid-column: 1 / 6"></div>
+              <div class="vlink">ou</div>
+              <div class="box dash"><span class="lab">physics.jl · ZeroMQ</span><h3>Moteur Julia</h3><p>mêmes équations</p></div>
+              <div class="vlink">sur</div>
+              <div class="box dash"><span class="lab">physics.py · lung.py</span><h3>Briques physiques</h3><p>nœuds, branches, RK4</p></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Le même micrologiciel pilote le moteur Python, le moteur Julia, ou demain un banc matériel (HITL).</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 4:50</b></p><p>Le code est organisé en couches. L'interface affiche l'état et transmet les réglages. Le moteur de simulation est cadencé à 33 millisecondes. Le micrologiciel gère les huit modes, les alarmes et la surveillance. Le point clé est en bleu : il ne touche le modèle qu'à travers des capteurs et des actionneurs, exactement comme sur un vrai appareil. Il ne peut donc pas lire la compliance réelle du patient, seulement l'estimer. Et on peut remplacer le moteur Python par le moteur Julia, ou demain par un banc matériel, sans modifier le micrologiciel.</p><p><b>→ Transition :</b> Voyons comment ces blocs s'enchaînent dans le temps.</p><p><b>★ À retenir :</b> Le bloc bleu : une seule frontière entre micrologiciel et modèle.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi un moteur Julia ?</b> Pour montrer que le micrologiciel pilote un moteur externe à travers ses interfaces (ZeroMQ, JSON), et pour la vérification croisée : une seconde implémentation qui donne les mêmes résultats. Attention : ne pas le présenter comme plus rapide, car l'aller-retour ZeroMQ pèse lourd et les temps varient selon la machine.</li><li><b>Les deux codes sont-ils indépendants ?</b> Pas totalement : ils suivent les mêmes équations. La parité détecte les erreurs d'implémentation, pas une erreur dans le modèle lui-même.</li></ul></aside>
+      </section>
+
+      <!-- 03 FLUX DE DONNÉES -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">03 · Flux de données</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Toutes les 33 ms, la simulation rattrape l'horloge par pas de 2,5 ms</h2>
+          <div class="body">
+            <div class="loop">
+              <div class="row flow">
+                <div class="step"><span class="lab">1 · lecture</span><h3>Capteurs</h3><p>P<sub>aw</sub>, débit, volume</p></div>
+                <div class="arrow"></div>
+                <div class="step"><span class="lab">2 · décision</span><h3>Micrologiciel</h3><p>phase, déclenchement, alarmes</p></div>
+                <div class="arrow"></div>
+                <div class="step"><span class="lab">3 · commandes</span><h3>Actionneurs</h3><p>u, débit ou pression, PEP</p></div>
+                <div class="arrow"></div>
+                <div class="step is-key"><span class="lab">4 · intégration</span><h3>Pas RK4</h3><p>4 × débits de branche puis dérivées</p></div>
+              </div>
+              <div class="back"><span>t<sub>sim</sub> += 2,5 ms, tant que t<sub>sim</sub> &lt; t<sub>réel</sub></span></div>
+              <div class="side">
+                <div class="step"><span class="lab">une fois par tick</span><h3>Surveillance et courbes</h3><p>VTe, Ppeak, R et C estimés</p></div>
+                <div class="step"><span class="lab">une fois par tick</span><h3>Schéma animé</h3><p>mêmes débits que le solveur</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Le schéma animé lit les débits par la même fonction que le solveur : il montre exactement ce qui est calculé.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 5:30</b></p><p>Toutes les 33 millisecondes, on compare le temps simulé au temps réel. Tant qu'on est en retard, on fait un pas : le micrologiciel lit les capteurs, décide, envoie ses commandes, puis RK4 avance de 2,5 millisecondes. Cela représente environ 13 pas par rafraîchissement. Ce n'est qu'ensuite qu'on met à jour la surveillance, les courbes et le schéma animé. Le schéma lit les débits par la même fonction que le solveur : il montre donc ce qui est réellement calculé.</p><p><b>→ Transition :</b> Passons au contenu du modèle, en commençant par le patient.</p><p><b>★ À retenir :</b> Deux rythmes : 2,5 ms pour la physique, 33 ms pour l'affichage.</p><p><b>? Si le jury demande</b></p><ul><li><b>Le schéma est-il vraiment fidèle au calcul ?</b> Oui : il utilise <code>_branch_flows</code>, la fonction du solveur, et un test vérifie que les débits affichés reproduisent les dérivées de l'EDO à l'arrondi près.</li><li><b>Les commandes changent-elles pendant un pas ?</b> Non, elles sont maintenues constantes sur chaque pas (bloqueur d'ordre zéro).</li></ul></aside>
+      </section>
+
+      <!-- 04 MODÈLE DU PATIENT -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">04 · Modèle du patient</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Le patient est un compartiment unique, excité par un effort imposé</h2>
+          <div class="body">
+            <div class="eqs">
+              <div class="eqrow is-key"><span class="lab">Équation du mouvement</span><p class="eq" data-tex="P_{aw} + P_{mus} = R_{rs}\,\dot V + E_1 V + E_2 V^2"></p><p class="note">E₂ = 0 : poumon RC linéaire ; E₂ &gt; 0 : élastance locale E(V₀) = E₁ + 2E₂V₀</p></div>
+              <div class="eqrow"><span class="lab">Forme clinique</span><p class="eq" data-tex="P_{aw} + P_{mus} = R_{rs}\,\Delta\dot V + E_{rs}\,\Delta V + PEP"></p><p class="note">la PEP élève le volume de fin d'expiration de C·PEP</p></div>
+              <div class="eqrow"><span class="lab">Effort musculaire</span><p class="eq" data-tex="P_{mus}(t) = P_{max}\,\sin^2\!\left(\pi\,\dfrac{t'}{T_i}\right),\quad t' < T_i"></p><p class="note">une entrée du modèle : débit, volume et pression en résultent</p></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Convention : P<sub>mus</sub> ≥ 0 est inspiratoire ; V est mesuré au-dessus du volume de relaxation.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 6:20</b></p><p>Le patient est un compartiment unique, décrit par l'équation du mouvement. À gauche, ce qui pousse : la machine et les muscles. À droite, ce qui est consommé : la pression pour faire passer le débit, et la pression pour maintenir le poumon gonflé. Avec E₂ nul, c'est un simple circuit RC. La forme clinique montre que la PEP élève le volume de fin d'expiration de C fois PEP, soit 250 mL ici. Ce n'était pas le cas dans le prototype. Enfin, l'effort est un profil en sinus carré imposé : c'est une entrée du modèle, et non une réponse rejouée.</p><p><b>→ Transition :</b> Ce poumon est branché sur le circuit, que voici.</p><p><b>★ À retenir :</b> « Ce qui pousse = ce qui est consommé ». L'effort est une entrée.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi imposer l'effort ?</b> Pour disposer d'une excitation connue et documentée. Limite assumée : il n'y a pas de commande respiratoire par le CO₂.</li><li><b>À quoi sert E₂ ?</b> Il rend l'élastance dépendante du volume. Dans ce cas, la superposition ne s'applique plus, et les tests vérifient bien qu'elle échoue.</li></ul></aside>
+      </section>
+
+
+      <section>
+        <div class="frame">
+          <header class="chrome-head">
+            <span class="section-label">04 · Modèle du circuit</span>
+            <span>Conception et simulation d'un respirateur d'anesthésie</span>
+          </header>
+          <h2 class="action-title">Le gaz expiré est réinhalé : le circuit est un réseau fermé de nœuds et de branches</h2>
+          <div class="body">
+            <div class="split">
+              <!-- Circuit topology: nodes = gas compartments, lines = branches. Inspiratory path in accent. -->
+              <svg class="circuit" viewBox="0 0 1000 560" role="img" aria-label="Topologie du circuit circulaire">
+                <!-- pipes -->
+                <path class="pipe ins" d="M190 300 H300" /><path class="pipe ins" d="M440 300 H540" /><path class="pipe ins" d="M680 300 H740" />
+                <path class="pipe" d="M880 300 H920" />
+                <path class="pipe" d="M810 120 V265" />
+                <path class="pipe" d="M810 335 V470 H550" /><path class="pipe" d="M330 470 H120 V340" />
+                <path class="pipe" d="M90 260 V150" /><path class="pipe" d="M150 150 V260" />
+                <!-- arrowheads -->
+                <polygon points="300,292 314,300 300,308" fill="var(--accent)"/><polygon points="540,292 554,300 540,308" fill="var(--accent)"/><polygon points="740,292 754,300 740,308" fill="var(--accent)"/>
+                <polygon points="802,265 810,279 818,265" fill="var(--text-muted)"/><polygon points="112,340 120,326 128,340" fill="var(--text-muted)"/>
+                <!-- nodes -->
+                <g class="node key"><rect x="40" y="265" width="150" height="70" rx="4"/><text x="115" y="300">Soufflet</text></g>
+                <g class="node"><rect x="315" y="260" width="125" height="80" rx="4"/><text x="377" y="285">Absorbeur</text><text x="377" y="318">CO₂</text></g>
+                <g class="node valve"><rect x="555" y="260" width="125" height="80" rx="4"/><text x="617" y="285">Valve</text><text x="617" y="318">insp.</text></g>
+                <g class="node key"><rect x="740" y="265" width="140" height="70" rx="4"/><text x="810" y="300">Pièce en Y</text></g>
+                                <g class="node"><rect x="690" y="60" width="240" height="60" rx="4"/><text x="810" y="90">Gaz frais (FGF)</text></g>
+                <g class="node valve"><rect x="330" y="435" width="220" height="70" rx="4"/><text x="440" y="470">Anti-retour + PEP</text></g>
+                <g class="node"><rect x="20" y="90" width="130" height="60" rx="4"/><text x="85" y="120">Évacuation</text></g>
+                <!-- lung -->
+                                <ellipse cx="955" cy="300" rx="38" ry="58" fill="var(--bg-alt)" stroke="var(--text)" stroke-width="2"/>
+                <text x="955" y="390" class="tag" text-anchor="middle">poumon</text>
+                <!-- labels -->
+                <text x="160" y="205" class="tag">décharge 2 cmH₂O</text>
+                <text x="830" y="200" class="tag">+ agent</text>
+                <text x="600" y="520" class="tag">branche expiratoire</text>
+                <text x="450" y="245" class="tag acc">insufflation</text>
+              </svg>
+              <div class="facts">
+                <div class="fact"><span class="lab">Nœuds</span><p>Soufflet et pièce en Y : volumes compliants, 6 espèces suivies en moles.</p></div>
+                <div class="fact"><span class="lab">Pression</span><p class="eq" data-tex="P = \dfrac{-b + \sqrt{b^2 + 4\,C\,N R T}}{2C}"></p></div>
+                <div class="fact"><span class="lab">Branche expiratoire</span><p class="eq" data-tex="Q_{exp} = \dfrac{\max\!\big(0,\,P_{yp} - \max(P_{bel},\,PEP)\big)}{R_{exp}}"></p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot">
+            <p class="takeaway">Lois continues, sans commutation : la pression découle à chaque instant des quantités de matière.</p>
+            <span data-page></span>
+          </footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 7:10</b></p><p>Suivons le gaz. En bleu, l'insufflation : du soufflet, à travers l'absorbeur de CO₂ et la valve inspiratoire, jusqu'à la pièce en Y et au poumon. Le gaz frais et l'agent arrivent à la pièce en Y. À l'expiration, le gaz traverse l'anti-retour et la valve de PEP, puis revient au soufflet ; l'excédent part à l'évacuation au-delà de 2 cmH₂O. Chaque nœud suit les moles de six gaz. La pression n'est pas stockée : elle est recalculée à partir des moles, par la loi des gaz parfaits et la compliance, d'où une équation du second degré. Les valves sont des lois continues avec des max.</p><p><b>→ Transition :</b> Reste à raccorder ce circuit au poumon : c'est la correction centrale du projet.</p><p><b>★ À retenir :</b> Le circuit est fermé, et la pression découle de la quantité de matière.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi des bilans en moles ?</b> Le volume d'un gaz dépend de la pression et de la température, alors que les moles se conservent. Un bilan n'est juste qu'avec une grandeur conservée.</li><li><b>Pourquoi des max plutôt que des valves tout-ou-rien ?</b> Le débit croît continûment à partir de zéro, ce qui préserve la précision de RK4, qui suppose un second membre sans saut.</li><li><b>Quels sont les six gaz ?</b> O₂, N₂, N₂O, CO₂, sévoflurane, hélium.</li></ul></aside>
+      </section>
+
+      <!-- 04 COUPLAGE & CONSERVATION -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">04 · Couplage et conservation</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Un seul débit pulmonaire : aucune matière n'est créée</h2>
+          <div class="body">
+            <div class="eqs" style="gap:16px">
+              <div class="eqrow is-key"><span class="lab">Couplage</span><p class="eq" data-tex="Q_{lung} = \dfrac{P_{yp} - P_{atm} + P_{mus} - P_{el}(V)}{R_{rs}} \;\Rightarrow\; \dot V = Q_{lung},\quad \dot n_{lung} = \dfrac{P_{yp}\,Q_{lung}}{R\,T_{yp}}"></p></div>
+              <div class="eqrow"><span class="lab">Bilans par espèce</span><p class="eq" data-tex="\dot{\mathbf n}_{yp} = \dot n_{FGF}\mathbf F_{FGF} + \dot{\mathbf n}_{drv,in} - \dot n_{exp}\mathbf F_{yp} - \dot n_{lung}\mathbf F_{\uparrow} - \dot n_{leak}\mathbf F_{\uparrow}"></p></div>
+              <div class="eqrow"><span class="lab">Absorbeur CO₂</span><p class="eq" data-tex="\eta = 0{,}99\,\big(1 - n_{abs}/6{,}69\ \text{mol}\big)"></p></div>
+              <div class="eqrow"><span class="lab">Invariant</span><p class="eq" data-tex="\textstyle\sum n_{yp} + \sum n_{bel} + n_{abs} + n_{\to lung} - n_{in} + n_{out} = \text{cste}"></p></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Invariant linéaire en l'état : RK4 le conserve exactement (résidu ≈ 5·10⁻¹³ mol). Chaux sodée : ≈ 12 h.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 1:00 · cumul 8:10</b></p><p>C'est la correction centrale. Le débit dans les voies aériennes est calculé une seule fois, et il sert à la fois au poumon et au circuit : le gaz qui quitte le circuit est exactement celui qui entre dans le poumon. Résultat : sur un circuit scellé avec effort, le poumon gagne moins de 20 mL, contre 1920 dans le prototype. Les bilans sont faits gaz par gaz, chaque flux transportant la composition du nœud amont. Enfin, la quantité totale de gaz est une fonction linéaire de l'état, et RK4 conserve exactement ce type d'invariant. Le résidu, 5 fois 10 puissance moins 13 mole, n'est que de l'arrondi.</p><p><b>→ Transition :</b> Il faut maintenant intégrer ce système, et choisir le pas de temps.</p><p><b>★ À retenir :</b> Un seul débit : 1920 mL dans le prototype, moins de 20 mL aujourd'hui.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi RK4 conserve-t-il l'invariant ?</b> I = w·x et w·f(x) = 0 pour tout x. Un pas de RK4 ajoute à x une combinaison de valeurs de f, dont le produit par w est nul. I ne change donc pas, quelle que soit l'erreur sur chaque composante.</li><li><b>Qu'est-ce que le transport amont (upwind) ?</b> Le gaz transporte la composition du compartiment d'où il vient. Si le débit s'inverse, c'est l'autre composition qui est transportée.</li><li><b>D'où viennent les 12 h de la chaux ?</b> Capacité de 6,69 mol pour 1 kg, avec une production de CO₂ de 200 mL/min.</li></ul></aside>
+      </section>
+
+      <!-- 05 RÉSOLUTION NUMÉRIQUE -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">05 · Résolution numérique</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Le pas de 2,5 ms est imposé par la précision, pas par la stabilité</h2>
+          <div class="body">
+            <div class="split">
+              <div class="eqs">
+                <div class="eqrow" style="grid-template-columns: 180px 1fr"><span class="lab">RK4</span><p class="eq" data-tex="\mathbf x_{n+1} = \mathbf x_n + \tfrac h6(\mathbf k_1 + 2\mathbf k_2 + 2\mathbf k_3 + \mathbf k_4)"></p></div>
+                <div class="eqrow is-key" style="grid-template-columns: 180px 1fr"><span class="lab">Dynamique rapide</span><p class="eq" data-tex="\tau = C_{tuyaux}R_{insp} = 2 \times 2 = 4\ \text{ms}"></p></div>
+                <div class="eqrow" style="grid-template-columns: 180px 1fr"><span class="lab">Stabilité</span><p class="eq" data-tex="|\lambda|\,h \lesssim 2{,}79 \;\Rightarrow\; h \lesssim 11\ \text{ms}"></p></div>
+              </div>
+              <div class="metrics cols-2">
+                <div class="metric"><div class="big">0,65 <small>cmH₂O</small></div><span class="lab">erreur à h = 5 ms</span><p>juste après une commutation</p></div>
+                <div class="metric is-key"><div class="big">&lt; 0,02 <small>cmH₂O</small></div><span class="lab">erreur à h = 2,5 ms</span><p>pas retenu</p></div>
+                <div class="metric"><div class="big">0,26 <small>ms</small></div><span class="lab">calcul par pas (Python)</span><p>≈ 10× plus vite que le temps réel</p></div>
+                <div class="metric"><div class="big" style="font-size:54px">0,17–0,93 <small>ms</small></div><span class="lab">par pas, Julia via ZeroMQ</span><p>aller-retour compris</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Aucun écrêtage : un état non physique arrête la simulation avec un message, au lieu de continuer faux.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 1:00 · cumul 9:10</b></p><p>J'intègre avec Runge-Kutta d'ordre 4 à pas fixe. La dynamique la plus rapide est celle des tuyaux, dont la compliance se décharge à travers la résistance inspiratoire : 2 fois 2 donne 4 millisecondes. RK4 resterait stable jusqu'à environ 11 millisecondes. Mais la stabilité ne suffit pas : à 5 millisecondes, l'erreur atteint 0,65 cmH₂O juste après une commutation de valve. À 2,5 millisecondes, elle tombe sous 0,02. C'est donc la précision qui fixe le pas. Un pas coûte 0,26 milliseconde en Python, soit dix fois plus vite que le temps réel. Et si un état devient non physique, la simulation s'arrête avec un message au lieu de continuer faux.</p><p><b>→ Transition :</b> Sur ce moteur, le micrologiciel reproduit le comportement de l'appareil.</p><p><b>★ À retenir :</b> La précision fixe le pas, pas la stabilité. Pas d'écrêtage.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi RK4 et pas Euler ?</b> Diviser le pas par 2 divise l'erreur par 16 avec RK4 (mesuré : 16,5), contre 2 avec Euler. Malgré ses 4 évaluations par pas, RK4 coûte beaucoup moins cher à précision égale.</li><li><b>Le système est-il raide ? Pourquoi pas une méthode implicite ?</b> Modérément : des millisecondes pour les tuyaux, des minutes pour les gaz alvéolaires. Radau sert de référence dans les tests. Pour le temps réel, RK4 à pas fixe est plus simple, plus prévisible et assez rapide.</li><li><b>Le temps Julia est-il stable ?</b> Non : il dépend de la machine, car l'aller-retour ZeroMQ domine. Le test d'aujourd'hui donne 0,16 ms par pas, juste sous la plage affichée.</li></ul></aside>
+      </section>
+
+      <!-- 05 MICROLOGICIEL & SURVEILLANCE -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">05 · Micrologiciel</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Huit modes, et une surveillance calculée comme sur l'appareil réel</h2>
+          <div class="body">
+            <div class="split" style="grid-template-columns: 6fr 6fr">
+              <table class="tbl" style="font-size:25px">
+                <thead><tr><th>Mode</th><th>Fonctionnement</th></tr></thead>
+                <tbody>
+                  <tr><td>VCV</td><td>débit constant, cycles minutés</td></tr>
+                  <tr><td>PCV / S-PCV</td><td>pression PEP + ΔP ; S-PCV synchronisé</td></tr>
+                  <tr><td>PSV</td><td>déclenché par le patient, fin à 25 %</td></tr>
+                  <tr><td>SIMV</td><td>PCV obligatoire + PSV</td></tr>
+                  <tr><td>MAN/SPONT · MON</td><td>ventilateur arrêté, APL</td></tr>
+                  <tr><td>HLM</td><td>maintien de la PEP</td></tr>
+                </tbody>
+              </table>
+              <div class="eqs">
+                <div class="eqrow" style="grid-template-columns: 1fr"><span class="lab">Déclenchement</span><p class="eq" data-tex="P_{aw} < PEP - 2\ \text{cmH}_2\text{O}\quad(\text{réfractaire } 0{,}5\ \text{s})"></p></div>
+                <div class="eqrow is-key" style="grid-template-columns: 1fr"><span class="lab">Estimation de R et C</span><p class="eq" data-tex="P_{aw,k} = R\,Q_k + \dfrac{V_k}{C} + P_0 \;\Rightarrow\; \hat{\boldsymbol\theta} = (A^\top A)^{-1}A^\top\mathbf P_{aw}"></p></div>
+                <p style="font-size:24px;color:var(--text-muted)">Alarmes : pression haute, apnée 30 s ; coupure de sécurité à 45 cmH₂O.</p>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">R et C sont estimés à partir des seuls signaux mesurables, sur le dernier cycle complet.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 10:00</b></p><p>Chaque mode est une machine à états. Le déclenchement patient a lieu quand la pression passe 2 cmH₂O sous la PEP, avec une période réfractaire de 0,5 seconde. En PSV, l'inspiration se termine quand le débit tombe à 25 % du pic. Côté sécurité : alarme de pression haute à 40, alarme d'apnée à 30 secondes, et à 45 cmH₂O la valve inspiratoire se ferme. La compliance et la résistance affichées sont estimées par moindres carrés sur le dernier cycle, à partir des seuls signaux mesurables, comme sur un appareil réel. L'estimation est exacte pour un patient passif, et biaisée s'il fait un effort.</p><p><b>→ Transition :</b> Voici le résultat à l'écran.</p><p><b>★ À retenir :</b> Le micrologiciel estime R et C comme l'appareil : il ne lit jamais les vraies valeurs.</p><p><b>? Si le jury demande</b></p><ul><li><b>Que signifie HLM ?</b> Heart-Lung Machine, pour la circulation extracorporelle : pas de ventilation cyclique, les voies aériennes sont maintenues à la PEP et l'alarme d'apnée est désactivée.</li><li><b>L'estimateur a-t-il été testé ?</b> Oui, avec R = 10 et C = 30 sur patient passif : les valeurs sont retrouvées.</li></ul></aside>
+      </section>
+
+      <!-- 05 INTERFACE -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">05 · Interface</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">L'interface reprend l'écran de la LEON PLUS et retrouve R = 5 et C = 50</h2>
+          <div class="body">
+            <div class="fig"><img src="assets/leon_gui_curves_cropped.png" alt="Interface principale en VCV" style="max-height:700px" /></div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">VCV, 500 mL, patient passif : la pression monte linéairement à débit constant.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 10:40</b></p><p>L'interface, développée en PyQt6, reprend l'écran de la LEON PLUS, avec les huit modes en bas et les valeurs surveillées à droite. Ici, en VCV sur patient passif : débit constant de 30 litres par minute pendant une seconde, soit 500 mL réglés. La pression monte linéairement et le volume aussi. Sa ligne de base est autour de 250 mL : c'est C fois PEP. À droite, l'estimateur affiche 50 et 5,0, c'est-à-dire exactement les valeurs réglées pour le patient.</p><p><b>→ Transition :</b> Ce que cet écran ne montre pas, c'est le trajet du gaz : c'est l'objet du schéma animé.</p><p><b>★ À retenir :</b> Montrer du doigt Cstat = 50 et Resist = 5,0.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi VTe = 483 mL pour 500 réglés ?</b> Le volume mesuré au poumon est inférieur au volume réglé : une partie du gaz reste comprimée dans les tuyaux (2 mL/cmH₂O) et la valve ne s'ouvre pas instantanément. C'est une explication qualitative : le bilan exact n'a pas été chiffré.</li><li><b>Pourquoi O₂ inspiré à 24 % avec une FiO₂ de 0,40 ?</b> Le circuit démarre rempli d'air et le gaz frais n'arrive qu'à 2 L/min : la capture montre la montée en cours, pas l'état établi. Le test de référence donne bien une fraction alvéolaire de 0,69 pour une FiO₂ de 0,8.</li></ul></aside>
+      </section>
+
+      <!-- 05 DÉMONSTRATION — schéma animé -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">05 · Démonstration</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Le schéma animé rend visible le trajet de chaque gaz dans la machine</h2>
+          <div class="body">
+            <div class="demo"><video data-autoplay muted loop playsinline src="assets/schematic_demo.webm" poster="assets/schematic_vcv_inspiration.png"></video></div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Enregistrement du simulateur en VCV : vitesse des particules ∝ débit calculé, CO₂ retiré dans la chaux sodée.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 1:00 · cumul 11:40</b></p><p>Voici le simulateur en fonctionnement, en VCV. Chaque point est une particule de gaz, colorée par espèce : blanc pour l'oxygène, gris pour l'azote, orange pour le CO₂. Sa vitesse est proportionnelle au débit calculé. Regardez l'inspiration, puis l'expiration qui revient vers le soufflet. Suivez surtout les particules orange : le CO₂ expiré disparaît dans la chaux sodée, avec une probabilité égale à la fraction retirée par le modèle. Les tuyaux sont colorés selon la pression. Les alimentations à 4 bar sont dessinées pour référence, mais elles ne sont pas simulées.</p><p><b>→ Transition :</b> Tout cela est convaincant à l'œil. Il reste à le prouver par les chiffres.</p><p><b>★ À retenir :</b> Laisser tourner la vidéo et se taire quelques secondes : c'est la diapo la plus parlante.</p><p><b>? Si le jury demande</b></p><ul><li><b>Autres couleurs possibles ?</b> N₂O en bleu et sévoflurane en jaune, quand ces gaz sont utilisés.</li><li><b>Le schéma est-il une animation préparée ?</b> Non, c'est une vue de l'état du modèle : elle est pilotée par les débits du solveur à chaque rafraîchissement.</li></ul></aside>
+      </section>
+
+      <!-- 06 RÉSULTATS — laboratoire -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">06 · Résultats</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">La simulation retrouve les solutions analytiques à 10⁻¹¹ mL près</h2>
+          <div class="body">
+            <div class="two-figs">
+              <div class="fig"><img src="assets/step_airway_pressure.png" alt="Réponse à un échelon" /><span class="cap">Échelon de 2 cmH₂O : RK4 vs analytique</span></div>
+              <div class="fig"><img src="assets/bode_airway_pressure.png" alt="Diagramme de Bode" /><span class="cap">Bode de ΔV/u : G(s) = C / (τs + 1)</span></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Laboratoire (mode B) : R = 5, C = 50, τ = 250 ms.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 12:20</b></p><p>Le laboratoire, ou mode B, isole le poumon et l'excite par des entrées connues, pour comparer le calcul à la théorie. À gauche, un échelon de 2 cmH₂O : le volume tend vers C fois ΔP, soit 100 mL, et le débit initial vaut ΔP sur R, soit 0,4 litre par seconde. L'écart maximal avec la solution analytique est d'environ 8 fois 10 puissance moins 11 mL. À droite, le Bode : les points obtenus en simulant des sinusoïdes tombent sur la courbe théorique d'un premier ordre, avec une coupure vers 0,64 hertz.</p><p><b>→ Transition :</b> Le laboratoire isole le poumon. Voyons maintenant le système complet.</p><p><b>★ À retenir :</b> Dire « environ 8·10⁻¹¹ mL » : c'est la valeur mesurée (7,89·10⁻¹¹).</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi séparer les modes A et B ?</b> La superposition et les fonctions de transfert ne sont valables que pour le modèle isolé ou linéarisé. Elles ne sont jamais utilisées dans le moteur non linéaire du mode A.</li><li><b>Que vaut une telle précision ?</b> Elle montre que le code résout bien ses équations. Elle ne dit rien de la ressemblance avec un vrai poumon.</li></ul></aside>
+      </section>
+
+      <!-- 06 RÉSULTATS — vérification -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">06 · Résultats</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Les 75 tests passent : convergence, conservation et parité Python–Julia</h2>
+          <div class="body">
+            <div class="split" style="grid-template-columns: 8fr 4fr; gap:48px">
+              <div class="fig"><img src="assets/simv_curves.png" alt="Simulation couplée en SIMV" style="max-height:660px" /><span class="cap">SIMV, effort 6 cmH₂O à 25 /min : pression, débit, volume</span></div>
+              <div class="metrics" style="grid-template-columns:1fr; gap:18px">
+                <div class="metric is-key"><div class="big">16,5</div><span class="lab">ordre de RK4</span><p>rapport d'erreur, théorie 16</p></div>
+                <div class="metric"><div class="big">5·10⁻¹³ <small>mol</small></div><span class="lab">résidu de masse</span><p>après 180 s avec fuite</p></div>
+                <div class="metric"><div class="big">&lt; 10⁻⁶</div><span class="lab">parité Python–Julia</span><p>écart relatif, 10 s</p></div>
+                <div class="metric"><div class="big">450–505 <small>mL</small></div><span class="lab">VT en VCV</span><p>pour 500 mL réglés</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Vérification : le code résout correctement les équations annoncées.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 1:10 · cumul 13:30</b></p><p>À gauche, une simulation couplée en SIMV, avec un effort de 6 cmH₂O à 25 cycles par minute. Lignes rouge et orange : les consignes, 20 et 15 cmH₂O. Les cycles obligatoires atteignent 20. Les cycles spontanés plafonnent vers 14, car le cyclage à 25 % du débit les arrête avant la consigne. On voit aussi la pression passer sous la PEP juste avant chaque déclenchement. À droite, les résultats de la suite de 75 tests. Un rapport d'erreur de 16,5 confirme l'ordre 4. Le résidu de masse reste à 5 fois 10 puissance moins 13 mole après 180 secondes avec fuite. Et les moteurs Python et Julia concordent à moins de 10 puissance moins 6.</p><p><b>→ Transition :</b> Mais il faut être précis sur ce que ces tests démontrent.</p><p><b>★ À retenir :</b> Les 75 tests passent (relancés le 7 novembre 2026, parité Julia comprise).</p><p><b>? Si le jury demande</b></p><ul><li><b>Attention à « 450–505 mL »</b> C'est la plage d'acceptation du test, pas une mesure. Pour une valeur mesurée, citer plutôt les 483 mL affichés par l'interface.</li><li><b>Comment savoir que vos tests sont bons ?</b> Ils comparent à des références extérieures au code : solutions analytiques, lois de conservation, ordre théorique, méthode Radau, moteur Julia. Plusieurs auraient détecté les défauts du prototype.</li><li><b>Combien de cycles obligatoires en SIMV ?</b> Environ 6 par 30 s, soit un toutes les 5 s environ, synchronisés sur l'effort du patient dans le dernier quart de la fenêtre.</li></ul></aside>
+      </section>
+
+      <!-- 06 LIMITES & PERSPECTIVES -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">06 · Limites et perspectives</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Le modèle est vérifié ; il reste à le valider sur une vraie LEON PLUS</h2>
+          <div class="body">
+            <div class="compare">
+              <div><h3>Limites actuelles</h3>
+                <ul>
+                  <li>Un seul compartiment, résistance linéaire</li>
+                  <li>Pas de réserves sanguines de gaz</li>
+                  <li>Nœuds isothermes, effort imposé</li>
+                  <li>P<sub>sat</sub> du sévoflurane à trancher (26,7 vs ~21 kPa)</li>
+                  <li>Paramètres d'appareil non issus de la fiche technique</li>
+                </ul></div>
+              <div class="accent"><h3>Perspectives</h3>
+                <ul>
+                  <li>Poumon de test sur une vraie LEON PLUS</li>
+                  <li>Modèle à deux compartiments</li>
+                  <li>Respiration pilotée par le CO₂</li>
+                  <li>Banc HITL avec un contrôleur matériel</li>
+                  <li>Outil de formation des techniciens</li>
+                </ul></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Vérification ≠ validation : une fraction alvéolaire calculée n'est ni une SpO₂ ni un capnogramme.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 14:20</b></p><p>Les tests prouvent que le code résout correctement ses équations. Ils ne prouvent pas que ces équations décrivent un vrai patient : le simulateur est vérifié, mais pas encore validé. Les principales limites sont un seul compartiment, l'absence de réserves sanguines de gaz, et un effort imposé. Les paramètres de l'appareil sont plausibles, mais ils ne viennent pas de la fiche technique. Et la pression de saturation du sévoflurane reste à corriger. La prochaine étape est claire : brancher un poumon de test, de R et C connus, sur une vraie LEON PLUS, et comparer les courbes.</p><p><b>→ Transition :</b> Avant de conclure, rejouons une intervention complète pour voir le simulateur en situation clinique.</p><p><b>★ À retenir :</b> Dire « vérifié, pas validé » avant que le jury ne le fasse remarquer.</p><p><b>? Si le jury demande</b></p><ul><li><b>Quelle est la plus grande limite ?</b> L'absence de validation expérimentale. Côté modèle, l'absence de réserves sanguines : en apnée, le CO₂ monte beaucoup trop vite, et l'agent anesthésique n'est pas absorbé.</li><li><b>Le problème du sévoflurane ?</b> Le code utilise 26,7 kPa, la littérature donne environ 21 kPa. Aux réglages usuels (1 à 3 %), on reste loin de la saturation, donc l'effet est négligeable, mais la valeur est à corriger.</li><li><b>Avec un mois de plus ?</b> La validation sur poumon de test au CETEMBH, pour plusieurs couples (R, C) et plusieurs modes. Puis un compartiment sanguin pour le CO₂ et l'agent.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 1/7 scénario -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Une cœlioscopie complète, rejouée sur le simulateur sans aucune courbe préenregistrée</h2>
+          <div class="body">
+            <div class="split" style="grid-template-columns: 8fr 4fr; gap:56px; align-items:start">
+              <table class="tbl case-tbl">
+                <thead><tr><th>t</th><th>Événement clinique</th><th>Action sur le simulateur</th></tr></thead>
+                <tbody>
+                  <tr><td class="t">0–1 min</td><td>Induction, patient curarisé</td><td>VCV 500 mL, 12/min, PEP 5, FiO₂ 0,5 ; R = 5, C = 50</td></tr>
+                  <tr><td class="t">1–2 min</td><td>Pneumopéritoine (CO₂ abdominal)</td><td>C : 50 → 25 mL/cmH₂O</td></tr>
+                  <tr><td class="t">2–3 min</td><td>Bronchospasme</td><td>R : 5 → 20 cmH₂O·s/L</td></tr>
+                  <tr class="is-key"><td class="t">3–4 min</td><td>Pression trop haute : changement de mode</td><td>PCV, ΔP = 15 cmH₂O</td></tr>
+                  <tr><td class="t">4–5 min</td><td>Volume insuffisant : correction</td><td>ΔP : 15 → 22 cmH₂O</td></tr>
+                  <tr><td class="t">5–6 min</td><td>Exsufflation, réveil, ventilation spontanée</td><td>R = 5, C = 50 ; PSV 10, effort 4 cmH₂O à 14/min</td></tr>
+                  <tr><td class="t">6–7 min</td><td>Le patient cesse de respirer</td><td>effort = 0</td></tr>
+                </tbody>
+              </table>
+              <div class="facts">
+                <div class="fact"><span class="lab">Patient</span><p>Adulte de 70 kg, poumons sains, anesthésie générale pour cholécystectomie.</p></div>
+                <div class="fact"><span class="lab">Seules entrées</span><p>R, C, effort, réglages du respirateur. Tout le reste est calculé.</p></div>
+                <div class="fact"><span class="lab">Captures</span><p>Interface réelle du simulateur, à la fin de chaque étape (dernier cycle complet).</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">On ne programme pas « si pneumopéritoine alors Ppeak = 26 » : on change R ou C, et les équations donnent la conséquence.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 15:00</b></p><p>Pour montrer le simulateur en situation, j'ai rejoué une intervention complète : une cholécystectomie par cœlioscopie chez un adulte de 70 kg. C'est un bon cas, car l'insufflation péritonéale modifie la mécanique respiratoire, comme indiqué dans le rapport. Le scénario dure 7 minutes simulées et comporte sept étapes. À chaque étape, je ne touche qu'aux entrées : la résistance, la compliance, l'effort du patient, ou les réglages du respirateur. Tout ce que vous allez voir, pressions, volumes, CO₂ et alarmes, est calculé par le modèle. Les captures proviennent de l'interface réelle.</p><p><b>→ Transition :</b> Première étape : l'induction.</p><p><b>★ À retenir :</b> Seules les entrées changent ; la réponse est calculée.</p><p><b>? Si le jury demande</b></p><ul><li><b>Les valeurs R et C sont-elles réalistes ?</b> C = 50 et R = 5 sont des valeurs typiques d'un adulte intubé. Une compliance divisée par deux sous pneumopéritoine est un ordre de grandeur plausible, choisi pour l'illustration et non mesuré.</li><li><b>Les étapes durent-elles vraiment 1 minute ?</b> Non, c'est un scénario compressé pour la démonstration. Une minute suffit pour que les valeurs surveillées se stabilisent.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 2/7 induction VCV -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique — induction</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">En VCV sur poumon sain, la crête mesurée tombe sur le calcul à la main</h2>
+          <div class="body">
+            <div class="case">
+              <div class="fig"><img src="assets/cas_s1_vcv_sain.png" alt="Interface LEON en VCV, poumon sain" /><span class="cap">VCV · 30 L/min × 1 s · R = 5 · C = 50 · PEP 5</span></div>
+              <div class="facts">
+                <div class="fact"><span class="lab">Calcul à la main</span><p class="eq" data-tex="P_{peak} = R\,Q + \dfrac{V_T}{C} + PEP"></p><p class="eq" data-tex="= 2{,}5 + 10 + 5 = 17{,}5"></p></div>
+                <div class="metrics">
+                  <div class="metric is-key"><div class="big">17 <small>cmH₂O</small></div><span class="lab">Ppeak affiché</span></div>
+                  <div class="metric"><div class="big">485 <small>mL</small></div><span class="lab">VTe</span></div>
+                  <div class="metric"><div class="big">50 · 5,0</div><span class="lab">Cstat · Resist estimés</span></div>
+                  <div class="metric"><div class="big">31 <small>mmHg</small></div><span class="lab">etCO₂</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">485 mL et non 500 : une partie du gaz reste comprimée dans les tuyaux. Aucune ligne de code ne retire ces 15 mL.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 15:40</b></p><p>Le patient est endormi et curarisé, le respirateur travaille en VCV : 30 litres par minute pendant une seconde, soit 500 mL. À chaque pas de 2,5 ms, le micrologiciel ouvre la valve inspiratoire, le gaz passe du soufflet à la pièce en Y à travers la chaux sodée, et l'équation du mouvement donne le débit qui entre dans le poumon. Sur la courbe de pression, on retrouve le saut résistif puis la rampe élastique. Le calcul à la main donne une crête à 17,5 ; l'interface affiche 17. L'estimateur retrouve exactement C = 50 et R = 5. Le volume expiré est de 485 mL : la différence vient de la compliance des tuyaux, un phénomène réel que personne n'a codé explicitement.</p><p><b>→ Transition :</b> Le chirurgien insuffle maintenant l'abdomen.</p><p><b>★ À retenir :</b> 17,5 calculé, 17 affiché.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi le volume ne revient-il pas à zéro ?</b> La ligne de base est le volume de fin d'expiration, environ C × PEP = 250 mL au-dessus du volume de relaxation.</li><li><b>Pourquoi l'O₂ inspiré n'est-il pas à 50 % ?</b> Le circuit démarre rempli d'air et le gaz frais n'arrive qu'à 2 L/min : la FiO₂ monte lentement, comme sur une vraie machine en bas débit.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 3/7 pneumopéritoine + bronchospasme -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique — complications</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">En VCV, le volume est imposé : c'est la pression qui paie la rigidité puis l'obstruction</h2>
+          <div class="body">
+            <div class="two-figs" style="gap:40px">
+              <div class="fig"><img src="assets/cas_s2_pneumo.png" alt="VCV après pneumopéritoine" style="max-height:520px" /><span class="cap">Pneumopéritoine · C = 25 · Ppeak 26 · VTe 467 mL</span></div>
+              <div class="fig"><img src="assets/cas_s3_bronchospasme.png" alt="VCV avec bronchospasme" style="max-height:520px" /><span class="cap">+ Bronchospasme · R = 20 · Ppeak 33 · VTe 454 mL</span></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Calcul : 2,5 + 18,7 + 5 = 26,2 puis 10 + 18,2 + 5 = 33,2 cmH₂O. La crête approche l'alarme de 40 cmH₂O.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 16:30</b></p><p>Le chirurgien insuffle du CO₂ dans l'abdomen. Le diaphragme est repoussé et la compliance tombe de 50 à 25. En VCV, le respirateur continue d'imposer le débit : le volume reste presque le même, mais il faut deux fois plus de pression élastique. La crête passe de 17 à 26 cmH₂O. Puis survient un bronchospasme : la résistance passe de 5 à 20. Sur la courbe de pression de droite, le saut initial est devenu beaucoup plus grand : c'est la composante résistive, 20 fois 0,5 soit 10 cmH₂O. La crête atteint 33. Sur la courbe de débit, l'expiration est plus lente, car la constante de temps a doublé. L'estimateur suit : il affiche 25 et 20. Le patient reçoit toujours son volume, mais au prix d'une pression qui approche le seuil d'alarme de 40.</p><p><b>→ Transition :</b> L'anesthésiste décide de limiter la pression.</p><p><b>★ À retenir :</b> VCV : volume imposé, pression résultante.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi le plateau n'est-il pas mesuré ?</b> Le réglage n'a pas de pause télé-inspiratoire. La compliance est estimée par moindres carrés sur tout le cycle, ce qui sépare quand même les parts résistive et élastique.</li><li><b>Le CO₂ du pneumopéritoine est-il absorbé dans le sang ?</b> Non : le modèle n'a pas de compartiment sanguin. Seul l'effet mécanique sur la compliance est représenté.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 4/7 PCV -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique — passage en PCV</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">En PCV, la pression est plafonnée, mais le volume dépend de τ = RC</h2>
+          <div class="body">
+            <div class="split" style="grid-template-columns: 1fr 1fr 0.9fr; gap:36px">
+              <div class="fig"><img src="assets/cas_s4_pcv15.png" alt="PCV 15 cmH2O" style="max-height:470px" /><span class="cap">PCV ΔP = 15 · VTe 310 mL · etCO₂ 43</span></div>
+              <div class="fig"><img src="assets/cas_s5_pcv22.png" alt="PCV 22 cmH2O" style="max-height:470px" /><span class="cap">PCV ΔP = 22 · VTe 456 mL · etCO₂ 33</span></div>
+              <div class="eqs tight" style="gap:10px">
+                <div class="eqrow is-key" style="grid-template-columns:1fr"><span class="lab">Remplissage</span><p class="eq" data-tex="V_T = C\,\Delta P\,\big(1 - e^{-T_i/\tau}\big)"></p></div>
+                <div class="eqrow" style="grid-template-columns:1fr"><span class="lab">τ = RC = 20 × 0,025</span><p class="eq" data-tex="\tau = 0{,}5\ \text{s} = T_i/2 \Rightarrow 1-e^{-2} = 0{,}86"></p></div>
+                <div class="eqrow" style="grid-template-columns:1fr"><span class="lab">ΔP = 15 · simulé 310 mL</span><p class="eq" data-tex="25 \cdot 15 \cdot 0{,}86 = 324\ \text{mL}"></p></div>
+                <div class="eqrow" style="grid-template-columns:1fr"><span class="lab">ΔP = 22 · simulé 456 mL</span><p class="eq" data-tex="25 \cdot 22 \cdot 0{,}86 = 476\ \text{mL}"></p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Ppeak 33 → 27 cmH₂O pour le même volume : c'est l'argument clinique du mode en pression sur poumon rigide.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 17:20</b></p><p>L'anesthésiste passe en PCV, 15 cmH₂O au-dessus de la PEP. Le micrologiciel passe d'abord par une expiration, puis il pilote la pression au lieu du débit. Résultat à gauche : la crête est plafonnée à 20, mais le volume chute à 310 mL. On le retrouve à la main : la constante de temps vaut 20 fois 0,025, soit 0,5 seconde, donc l'inspiration d'une seconde ne dure que deux τ. Le poumon se remplit à 86 % de C fois ΔP : 324 mL calculés, 310 simulés. Moins de volume, c'est moins de CO₂ éliminé : l'etCO₂ monte à 43. L'anesthésiste remonte la consigne à 22 : le volume revient à 456 mL et l'etCO₂ à 33, avec une crête à 27 au lieu de 33 en VCV. Là encore, la courbe de débit décroissante est typique du mode en pression : personne ne l'a dessinée.</p><p><b>→ Transition :</b> Fin de l'intervention : le patient se réveille.</p><p><b>★ À retenir :</b> PCV : pression imposée, volume résultant ; τ = RC explique les 310 mL.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi 310 et pas 324 mL ?</b> La pression passe par la résistance de la valve inspiratoire (2 cmH₂O·s/L) et la compliance des tuyaux : la pression au poumon monte un peu moins vite qu'un échelon idéal.</li><li><b>Pourquoi ne pas allonger Ti ?</b> C'est l'autre solution : avec Ti = 1,5 s, soit 3τ, on remplit à 95 %. Mais l'expiration raccourcit, avec un risque d'auto-PEP.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 5/7 réveil PSV -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique — réveil</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">En PSV, c'est l'effort du patient qui déclenche chaque cycle</h2>
+          <div class="body">
+            <div class="case">
+              <div class="fig"><img src="assets/cas_s6_psv_reveil.png" alt="PSV avec effort spontané" /><span class="cap">PSV 10 · Pmus 4 cmH₂O à 14/min · R = 5 · C = 50</span></div>
+              <div class="facts">
+                <div class="fact"><span class="lab">1 · Déclenchement</span><p>L'effort aspire le gaz : P<sub>aw</sub> passe sous PEP − 2 (creux visible avant chaque cycle).</p></div>
+                <div class="fact"><span class="lab">2 · Aide</span><p>Le micrologiciel pousse PEP + 10 cmH₂O ; le débit atteint ≈ 95 L/min.</p></div>
+                <div class="fact"><span class="lab">3 · Cyclage</span><p>Fin de l'aide quand le débit tombe à 25 % du pic.</p></div>
+                <div class="fact"><span class="lab">Surveillance</span><p>Freq 14 = rythme du patient. Cstat 69 : l'effort biaise l'estimation, comme sur l'appareil réel.</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">VTe 508 mL, MV 7,1 L/min, etCO₂ 28 mmHg : la machine suit le patient au lieu de lui imposer un rythme.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 18:00</b></p><p>L'abdomen est exsufflé, le bronchospasme est levé : on revient à R = 5 et C = 50. La curarisation se dissipe et le patient fait un effort de 4 cmH₂O, 14 fois par minute. On passe en aide inspiratoire. Regardez la courbe de pression : juste avant chaque cycle, il y a un petit creux sous la PEP. C'est le patient qui aspire. Quand ce creux dépasse 2 cmH₂O, le micrologiciel déclenche l'aide de 10 cmH₂O, puis la coupe quand le débit retombe à 25 % de son pic. La fréquence affichée est 14 : c'est celle du patient, pas un réglage. L'estimateur affiche une compliance de 69 au lieu de 50, car l'effort musculaire s'ajoute à la pression machine : un vrai respirateur fait la même erreur.</p><p><b>→ Transition :</b> Et si le patient arrête de respirer ?</p><p><b>★ À retenir :</b> Montrer du doigt le creux de déclenchement sur la courbe de pression.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi un débit de pointe si élevé ?</b> L'aide est appliquée d'un coup à travers une faible résistance, sur un poumon sain qui tire aussi. C'est le profil typique de la PSV.</li><li><b>Pourquoi pas de cycle obligatoire ?</b> La PSV n'en a pas : c'est pour cela qu'elle a besoin de l'alarme d'apnée.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 6/7 apnée -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique — apnée</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Sans effort, la PSV ne délivre rien : l'alarme d'apnée se déclenche à 30 s</h2>
+          <div class="body">
+            <div class="case">
+              <div class="fig"><img src="assets/cas_s7_apnee.png" alt="Apnée en PSV, alarme" /><span class="cap">PSV, effort = 0 · 40 s après l'arrêt · bandeau « Apnea detected »</span></div>
+              <div class="facts">
+                <div class="fact"><span class="lab">Ce qui se passe</span><p>Pas de déclenchement, donc pas de cycle : P<sub>aw</sub> reste à la PEP, le volume à C·PEP ≈ 258 mL.</p></div>
+                <div class="fact"><span class="lab">Alarme</span><p>Aucun débit inspiratoire &gt; 2 L/min pendant 30 s : alarme d'apnée, valeurs surveillées effacées.</p></div>
+                <div class="fact"><span class="lab">Limite visible</span><p>etCO₂ 28 → 70 mmHg en 40 s : bien trop rapide, car le modèle n'a pas de réserves sanguines de CO₂.</p></div>
+              </div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Le comportement du respirateur est juste ; la physiologie du gaz alvéolaire reste simplifiée (cf. limites).</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:30 · cumul 18:30</b></p><p>Le patient cesse de respirer. En PSV, la machine ne fait qu'aider : sans déclenchement, elle ne délivre rien. La pression reste à la PEP et le volume à C fois PEP. Après 30 secondes sans débit inspiratoire, l'alarme d'apnée s'affiche en rouge et les valeurs surveillées disparaissent, faute de cycle. C'est le bon comportement du micrologiciel. En revanche, l'etCO₂ passe de 28 à 70 mmHg en 40 secondes : chez un vrai patient, le sang tamponne le CO₂ et la montée n'est que de quelques mmHg par minute. C'est exactement la limite annoncée : pas de réserves sanguines de gaz.</p><p><b>→ Transition :</b> Voici l'intervention complète sur une seule vue.</p><p><b>★ À retenir :</b> Présenter soi-même la limite du CO₂ avant que le jury ne la voie.</p><p><b>? Si le jury demande</b></p><ul><li><b>Que ferait un anesthésiste ?</b> Repasser en mode contrôlé (PCV ou VCV) ou en SIMV, qui garantit des cycles obligatoires.</li><li><b>Comment corriger la montée du CO₂ ?</b> Ajouter un compartiment sanguin et tissulaire qui stocke le CO₂ : c'est dans les perspectives.</li></ul></aside>
+      </section>
+
+      <!-- 07 CAS CLINIQUE — 7/7 synthèse tendances -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">07 · Cas clinique — synthèse</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Les tendances résument l'intervention : chaque mode échange un risque contre un autre</h2>
+          <div class="body">
+            <div class="case" style="grid-template-columns: 7fr 5fr">
+              <div class="fig"><img src="assets/cas_s8_tendances.png" alt="Courbes de tendance de l'intervention" /><span class="cap">Onglet Trend Curves : Ppeak/PEP, VTe, MV, etCO₂ sur 7 min</span></div>
+              <table class="tbl case-tbl">
+                <thead><tr><th>Mode</th><th>Imposé</th><th>Résulte</th><th>Risque</th></tr></thead>
+                <tbody>
+                  <tr><td>VCV</td><td>volume</td><td>pression</td><td>Ppeak 33 sur poumon rigide</td></tr>
+                  <tr class="is-key"><td>PCV</td><td>pression</td><td>volume</td><td>VTe 310, etCO₂ 43</td></tr>
+                  <tr><td>PSV</td><td>aide</td><td>rythme, volume</td><td>apnée sans effort</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Le simulateur reproduit ces compromis sans les avoir programmés : ils découlent du couplage machine–circuit–poumon.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 19:10</b></p><p>L'onglet des tendances résume les sept minutes. En rouge, la crête : 17, puis 26 au pneumopéritoine, 33 au bronchospasme, 20 puis 27 en PCV, et 14 en PSV. En jaune, le volume : stable en VCV, effondré en PCV à 15, rétabli à 22. En bas, l'etCO₂ réagit avec retard à la baisse de ventilation, puis s'envole en apnée. Le tableau donne la leçon : en VCV on impose le volume et on risque la pression, en PCV on impose la pression et on risque le volume, en PSV on suit le patient et on risque l'apnée. Le simulateur reproduit ces compromis sans qu'aucun ne soit programmé.</p><p><b>→ Transition :</b> Ce cas montre ce que le simulateur sait faire aujourd'hui. Voyons ce qu'il permet, et ce qui manque encore.</p><p><b>★ À retenir :</b> Imposé / résultant / risque : une phrase par mode.</p><p><b>? Si le jury demande</b></p><ul><li><b>Que sont les pics vers 1 min ?</b> La compliance a changé au milieu d'un cycle : la fenêtre de surveillance contient un cycle de transition. Ils disparaissent au cycle suivant.</li><li><b>Peut-on rejouer ce scénario ?</b> Oui, il est déterministe : mêmes réglages, mêmes courbes, au pas près.</li></ul></aside>
+      </section>
+
+      <!-- 08 POSSIBILITÉS ET LIMITES -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">08 · Possibilités et limites</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Un banc d'essai logiciel prêt à servir, qu'il reste à ouvrir au matériel et au réel</h2>
+          <div class="body">
+            <table class="tbl case-tbl use-tbl">
+              <thead><tr><th>Usage</th><th class="ok">Déjà possible</th><th>Limite à lever</th></tr></thead>
+              <tbody>
+                <tr class="is-key"><td>Tester un algorithme de ventilation<small>nouveau mode, alarme, boucle fermée</small></td><td>Micrologiciel isolé derrière capteurs et actionneurs ; scénarios déterministes et rejouables ; 75 tests de non-régression.</td><td>Capteurs idéaux : ni bruit, ni retard, ni dérive. Le volume pulmonaire est lu directement, alors qu'un appareil l'obtient en intégrant le débit.</td></tr>
+                <tr><td>Banc HITL<small>contrôleur matériel face au modèle</small></td><td>Le moteur Julia est déjà piloté à distance par ZeroMQ : 0,17–0,93 ms par pas, sous les 2,5 ms du pas de calcul.</td><td>Pas de temps réel dur (système d'exploitation de bureau, boucle à 33 ms). Ni interface électrique (CAN, analogique), ni simulation de pannes.</td></tr>
+                <tr><td>Formation<small>techniciens du CETEMBH, étudiants</small></td><td>Écran LEON PLUS, schéma animé du gaz, scénarios cliniques comme la cœlioscopie.</td><td>Patient simplifié : un seul compartiment, sans réserves sanguines. En apnée, le CO₂ et l'O₂ évoluent trop vite.</td></tr>
+                <tr><td>Recherche et identification<small>mode B</small></td><td>Réponses analytiques, Bode, identification de R, E₁ et E₂ par moindres carrés.</td><td>Non validé : aucune comparaison avec un poumon de test ni avec une LEON PLUS réelle.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">Ordre logique : validation sur poumon de test → capteurs réalistes → banc HITL.</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:50 · cumul 20:00</b></p><p>Que peut-on faire de ce simulateur ? Première ligne, la plus importante : tester un algorithme de ventilation. Le micrologiciel ne voit le modèle qu'à travers des capteurs et des actionneurs. On peut donc écrire un nouveau mode ou une nouvelle alarme, le rejouer sur des scénarios identiques comme celui que je viens de montrer, et vérifier par les 75 tests qu'on n'a rien cassé. La limite : les capteurs sont parfaits. Pas de bruit, pas de retard, et le volume est lu directement, alors qu'un vrai appareil intègre le débit. Un algorithme qui marche ici peut donc échouer sur la machine. Deuxième ligne, le HITL : le moteur Julia est déjà piloté à distance, assez vite pour le pas de 2,5 ms. Mais il manque le temps réel dur et une vraie interface électrique. Troisième ligne, la formation : l'interface et le schéma animé sont prêts, mais la physiologie reste simplifiée. Enfin, la recherche : le mode B identifie R et E, mais rien n'est encore validé expérimentalement. D'où l'ordre logique : d'abord valider sur un poumon de test, puis rendre les capteurs réalistes, puis passer au HITL.</p><p><b>→ Transition :</b> Pour conclure.</p><p><b>★ À retenir :</b> Pour chaque usage, une chose déjà possible et une limite. La ligne surlignée est l'objectif du projet.</p><p><b>? Si le jury demande</b></p><ul><li><b>Pourquoi les capteurs idéaux posent-ils problème ?</b> Un algorithme de déclenchement réglé sur un signal parfait peut se déclencher sur du bruit ou réagir trop tard avec un capteur réel. Il faudrait ajouter bruit, filtrage, retard et quantification dans l'interface capteurs, sans toucher au modèle.</li><li><b>Qu'est-ce que le temps réel dur ?</b> Une garantie que chaque pas est calculé avant une échéance fixe, à chaque fois. Windows ou Linux standard ne la donnent pas : il faudrait un noyau temps réel ou une carte dédiée.</li><li><b>Pourquoi valider avant le HITL ?</b> Un banc matériel branché sur un modèle faux teste le contrôleur contre la mauvaise physique. La validation sur poumon de test vient donc en premier.</li><li><b>Le simulateur pourrait-il certifier un algorithme ?</b> Non. Il sert à le développer et à le dérisquer. La certification d'un dispositif médical exige des essais sur l'appareil réel.</li></ul></aside>
+      </section>
+
+      <!-- CONCLUSION & MERCI -->
+      <section>
+        <div class="frame">
+          <header class="chrome-head"><span class="section-label">Conclusion</span><span>Conception et simulation d'un respirateur d'anesthésie</span></header>
+          <h2 class="action-title">Un simulateur couplé, temps réel et vérifié, prêt pour la validation</h2>
+          <div class="body">
+            <div class="wrap">
+              <div class="bilan">
+                <div class="it"><span class="num">01</span><p>Six défauts du prototype identifiés et corrigés</p></div>
+                <div class="it"><span class="num">02</span><p>Un modèle à 24 états, conservatif par construction</p></div>
+                <div class="it"><span class="num">03</span><p>RK4 à 2,5 ms, dix fois plus rapide que le temps réel</p></div>
+                <div class="it"><span class="num">04</span><p>75 tests, huit modes, interface et schéma animé</p></div>
+              </div>
+              <div class="thanks"><h3>Merci</h3><p>Questions</p></div>
+            </div>
+          </div>
+          <footer class="chrome-foot"><p class="takeaway">El Aissi Mehdi — Conception et simulation d'un respirateur d'anesthésie</p><span data-page></span></footer>
+        </div>
+        <aside class="notes"><p><b>⏱ 0:40 · cumul 20:40</b></p><p>En conclusion : parti d'un prototype aux courbes plausibles mais fausses, j'ai abouti à un simulateur où tout découle d'un seul système d'équations, intégré en temps réel, et vérifié par 75 tests. Ce stage m'a surtout appris qu'un résultat plausible n'est pas un résultat juste, qu'il faut une seule source de vérité, et qu'il ne faut jamais masquer une erreur. La suite naturelle est la validation sur une vraie LEON PLUS. Merci de votre attention. Je réponds volontiers à vos questions.</p><p><b>★ À retenir :</b> Finir sur la leçon personnelle, puis se taire et laisser le jury parler.</p><p><b>? Si le jury demande</b></p><ul><li><b>Une question sans réponse ?</b> Ne pas inventer : dire ce que l'on ne sait pas, et comment on le vérifierait.</li><li><b>Qu'avez-vous appris techniquement ?</b> La physiologie respiratoire, la modélisation des systèmes dynamiques, les méthodes numériques et le développement logiciel.</li></ul></aside>
+      </section>
+
+      <!-- more slides -->
+
+    </div>
+  </div>
+
+  <script src="assets/vendor/reveal/reveal.js"></script>
+  <script src="assets/vendor/reveal/plugin/notes/notes.js"></script>
+  <script src="assets/vendor/katex/katex.min.js"></script>
+  <script>
+    // Render every [data-tex] element with KaTeX (display mode)
+    document.querySelectorAll('[data-tex]').forEach(el => {
+      katex.render(el.dataset.tex, el, { displayMode: el.dataset.inline === undefined, throwOnError: false, output: 'html' });
+    });
+
+    Reveal.initialize({
+      width: 1920,
+      height: 1080,
+      margin: 0,
+      center: false,
+      controls: false,
+      progress: true,
+      hash: true,
+      transition: 'fade',
+      transitionSpeed: 'fast',
+      pdfSeparateFragments: false,
+      plugins: [ RevealNotes ],
+    });
+
+    Reveal.on('ready', () => {
+      const slides = Reveal.getSlides();
+      const pad = n => String(n).padStart(2, '0');
+      slides.forEach((s, i) => s.querySelectorAll('[data-page]')
+        .forEach(el => { el.textContent = `${pad(i + 1)} / ${pad(slides.length)}`; }));
+    });
+  </script>
+</body>
+</html>

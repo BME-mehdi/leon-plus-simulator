@@ -4,5 +4,12 @@ scipy>=1.13
 PyQt6>=6.6
 pyqtgraph>=0.13.7
 matplotlib>=3.8
+PyOpenGL>=3.1
 # Optional: Julia engine over ZMQ (also needs Julia >= 1.10 with packages ZMQ and JSON)
 pyzmq>=26
+# Optional: chest X-ray personalisation (CPU torch: --index-url https://download.pytorch.org/whl/cpu)
+# torch
+# torchxrayvision>=1.5
+# pydicom>=3.0
+# Optional: CT personalisation (TotalSegmentator brings in nibabel/nnU-Net dependencies)
+# pip install torch TotalSegmentator nibabel dicom2nifti scikit-image

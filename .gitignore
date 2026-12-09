@@ -14,3 +14,13 @@ rapport/*.fls
 rapport/*.fdb_latexmk
 rapport/*.xdv
 rapport/*.synctex.gz
+
+# Regenerated figures (respiratory_lab.py --save, leon_plant.py)
+lab_figures/
+/*.png
+
+# Patient data (uploaded X-rays, masks, profiles) — never commit
+twin_data/
+
+# Local CT samples (large, possibly patient-derived) — never commit
+/*.nii.gz

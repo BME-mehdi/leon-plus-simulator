@@ -3,7 +3,7 @@ leon_control.py
 ===============
 Ventilator firmware: settings, ventilation modes (explicit state machines),
 alarms and safety interlocks.  Talks to the plant only through
-SensorInterface / ActuatorInterface, so the same firmware can drive the Python
+PlantSensorInterface / PlantActuatorInterface, so the same firmware can drive the Python
 plant, the Julia plant (zmq_plant_client) or hardware.
 
 Pressure settings `pressure_control_cmh2o` and `pressure_support_cmh2o` are
@@ -15,20 +15,7 @@ from dataclasses import dataclass
 import numpy as np
 
 
-class SensorInterface(ABC):
-    @abstractmethod
-    def read(self) -> dict:
-        """Returns dictionary of sensor readings"""
-        pass
-
-class ActuatorInterface(ABC):
-    @abstractmethod
-    def set_valve(self, name: str, opening: float):
-        """Sends one actuator command to the plant"""
-        pass
-
-
-class PlantSensorInterface(SensorInterface):
+class PlantSensorInterface:
     """Adapter: any plant exposing get_states() (Python or Julia/ZMQ)."""
     def __init__(self, plant):
         self.plant = plant
@@ -41,7 +28,7 @@ class PlantSensorInterface(SensorInterface):
             'volume_lung': s['lung_vol_ml'],
         }
 
-class PlantActuatorInterface(ActuatorInterface):
+class PlantActuatorInterface:
     def __init__(self, plant):
         self.plant = plant
     def set_valve(self, name: str, opening: float):
@@ -347,7 +334,7 @@ class VentilatorStateMachine:
             self.current_mode_obj.enter(settings, current_time)
 
 class AnesthesiaControlSystem:
-    def __init__(self, sensor: SensorInterface, actuator: ActuatorInterface):
+    def __init__(self, sensor: PlantSensorInterface, actuator: PlantActuatorInterface):
         self.sensor = sensor
         self.actuator = actuator
         self.settings = VentilatorSettings()

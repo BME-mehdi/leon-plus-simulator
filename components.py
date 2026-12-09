@@ -6,51 +6,24 @@ Usage: `from components import BreathingCircuit, PatientLung, Vaporizer, Anesthe
 Assembles the raw physics nodes into functional medical devices (mixers, vaporizers, patient lungs, and the complete plant).
 """
 from __future__ import annotations
-import copy
 import math
-import time
-from abc import ABC, abstractmethod
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional
 import numpy as np
 from scipy.integrate import solve_ivp
 
 from constants import *
-from utils import cc, ClinicalConverter
+from utils import cc
 from physics import *
 from lung import LungMechanics, MuscleEffort
+from anesthetic import AgentPK
 
-# 6.  GasSupply  (reference object only – used by mixer logic)
+# 6.  GasSupply
 # ---------------------------------------------------------------------------
 
 class GasSupply:
-    """
-    High-pressure gas sources at 4 bar.
-    Modelled as fixed-composition infinite reservoirs for the mixer logic.
-    Actual flow physics are handled by ElectronicGasMixer as flow sources.
-    """
+    """High-pressure gas supply (4 bar). Flows themselves are set by ElectronicGasMixer."""
 
     SUPPLY_PRESSURE: float = 4.0e5   # Pa
-
-    def __init__(self) -> None:
-        self.o2_source = GasNode(
-            'O2_supply', volume=1.0,
-            mixture=GasMixture.pure('O2', 1e6),
-            is_source=True, source_pressure=self.SUPPLY_PRESSURE,
-        )
-        self.air_source = GasNode(
-            'Air_supply', volume=1.0,
-            mixture=GasMixture.air(1e6),
-            is_source=True, source_pressure=self.SUPPLY_PRESSURE,
-        )
-        self.n2o_source = GasNode(
-            'N2O_supply', volume=1.0,
-            mixture=GasMixture.pure('N2O', 1e6),
-            is_source=True, source_pressure=self.SUPPLY_PRESSURE,
-        )
-
-    @property
-    def sources(self) -> Dict[str, GasNode]:
-        return {'O2': self.o2_source, 'Air': self.air_source, 'N2O': self.n2o_source}
 
 
 # ---------------------------------------------------------------------------
@@ -80,11 +53,6 @@ class ElectronicGasMixer:
         # Effective mixture delivered by the mixer
         self._mixture: GasMixture = GasMixture.air()
         self.set_flows(0.0, 0.0, 2.0)  # default: 2 L/min air
-
-    def _vol_to_molar(self, q_m3s: float) -> float:
-        """Convert volumetric flow at supply pressure/T to mol/s."""
-        # At 4 bar: n_dot = P·Q / (R·T)
-        return self.supply.SUPPLY_PRESSURE * q_m3s / (R_GAS * T_ROOM)
 
     def set_flows(
         self,
@@ -142,12 +110,6 @@ class ElectronicGasMixer:
         return self._q_o2_mol_s + self._q_n2o_mol_s + self._q_air_mol_s
 
     @property
-    def total_fgf_lpm(self) -> float:
-        """Total FGF in L/min at room conditions."""
-        n = self.total_fgf_mol_s
-        return n * R_GAS * T_ROOM / P_ATM * 60_000.0
-
-    @property
     def flows_lpm(self) -> Dict[str, float]:
         """Actual O₂ / N₂O / Air flows after the interlock (L/min, room conditions) — rotameter readings."""
         k = R_GAS * T_ROOM / P_ATM * 60_000.0
@@ -156,14 +118,6 @@ class ElectronicGasMixer:
     @property
     def output_mixture(self) -> GasMixture:
         return self._mixture
-
-    # Dummy attribute for valve access (Phase 2 controller interface)
-    @property
-    def valve_o2(self) -> None:  return None
-    @property
-    def valve_air(self) -> None: return None
-    @property
-    def valve_n2o(self) -> None: return None
 
 
 # ---------------------------------------------------------------------------
@@ -338,6 +292,8 @@ class PatientLung:
         self.name = name
         self.mechanics = LungMechanics(resistance_cmh2o_s_l, compliance_ml_cmh2o, E2_cmh2o_l2)
         self.effort: Optional[MuscleEffort] = None
+        self.pk: Optional[AgentPK] = None   # agent uptake into blood/tissues (off by default)
+        self.tone0: float = 0.0             # baseline airway smooth-muscle tone (TreeMechanics only)
         self.frc: float = cc.ml_to_m3(frc_ml)
         self.lung_volume: float = 0.0   # m³ above relaxation volume
 
@@ -352,13 +308,19 @@ class PatientLung:
                       E2_cmh2o_l2: float = 0.0) -> None:
         self.mechanics = LungMechanics(resistance_cmh2o_s_l, compliance_ml_cmh2o, E2_cmh2o_l2)
 
+    def set_tree_mechanics(self, mechanics, tone0: float, pk: Optional[AgentPK] = None) -> None:
+        """Digital-twin patient: TreeMechanics or RegionalMechanics, baseline tone, optional agent PK/PD."""
+        self.mechanics, self.tone0, self.pk = mechanics, float(tone0), pk
+        mechanics.set_tone(tone0)
+
+    def apply_agent_tone(self, F_agent: float) -> None:
+        """Bronchodilation: set the tree's tone from the arterial (= alveolar) agent fraction."""
+        if self.pk is not None and hasattr(self.mechanics, 'set_tone'):
+            self.mechanics.set_tone(self.pk.tone(self.tone0, F_agent))
+
     @property
     def C_lung(self) -> float:
         return self.mechanics.C
-
-    @property
-    def R_airway(self) -> float:
-        return self.mechanics.R
 
     def enable_spontaneous_breathing(
         self, enabled: bool, resp_rate_bpm: float = 12.0,
@@ -382,10 +344,6 @@ class PatientLung:
     def dVdt(self, p_aw_gauge: float, t: float, V: Optional[float] = None) -> float:
         V = self.lung_volume if V is None else V
         return self.mechanics.flow(p_aw_gauge, self.p_muscle(t), V)
-
-    @property
-    def lung_volume_ml(self) -> float:
-        return cc.m3_to_ml(self.lung_volume)
 
     @property
     def et_co2_mmhg(self) -> float:
@@ -426,6 +384,8 @@ class ScavengingSystem:
 #   [I_IN]   cumulative moles entering (FGF, flush, relief, leak-in)   mol  (diagnostic)
 #   [I_OUT]  cumulative moles leaving (spill, leak-out)                mol  (diagnostic)
 #   [I_LUNG] cumulative net moles from y-piece into the lung           mol  (diagnostic)
+#   [I_PK]   agent in VRG / muscle / fat, as equivalent alveolar fraction  –  (frozen unless patient.pk)
+#   [I_VR]   regional lung volumes above relaxation, Σ = [I_V]        m³    (frozen unless RegionalMechanics)
 #
 # Species order = physics.COMPONENTS.
 
@@ -440,11 +400,15 @@ I_ABS  = I_U + 1
 I_IN   = I_U + 2
 I_OUT  = I_U + 3
 I_LUNG = I_U + 4
-STATE_SIZE = I_U + 5
+I_PK   = slice(I_U + 5, I_U + 8)
+K_REG  = 8                              # max regional compartments (patient_lung.K_MAX)
+I_VR   = slice(I_U + 8, I_U + 8 + K_REG)
+STATE_SIZE = I_U + 8 + K_REG
 
 _IDX = {c: i for i, c in enumerate(SPECIES)}
 _E_O2 = np.eye(NS)[_IDX['O2']]
 _E_CO2 = np.eye(NS)[_IDX['CO2']]
+_E_AGENT = np.eye(NS)[_IDX['agent']]
 
 
 def fraction_vector(mix: GasMixture) -> np.ndarray:
@@ -519,7 +483,26 @@ class AnesthesiaMachinePlant:
         s[I_V] = self.patient.lung_volume
         s[I_ALV] = fraction_vector(self.patient.alveoli.mixture)
         s[I_ABS] = self.circuit.absorber.absorbed_moles
+        self._fill_regions(s)
         return s
+
+    def _fill_regions(self, s: np.ndarray) -> None:
+        """Distribute the total lung volume over the regions ∝ C_k (quasi-static), zero otherwise."""
+        mech = self.patient.mechanics
+        s[I_VR] = 0.0
+        if getattr(mech, 'regional', False):
+            s[I_VR.start:I_VR.start + mech.K] = s[I_V] * mech.w
+
+    def resync_regions(self) -> None:
+        """Call after swapping the patient's mechanics mid-run."""
+        self._fill_regions(self._state)
+
+    def _lung_flow(self, s: np.ndarray, paw_gauge: float, Pmus: float):
+        """(total lung flow m³/s, regional flows or None)."""
+        mech = self.patient.mechanics
+        if getattr(mech, 'regional', False):
+            return mech.regional_flows(paw_gauge, Pmus, s[I_VR.start:I_VR.start + mech.K])
+        return mech.flow(paw_gauge, Pmus, s[I_V]), None
 
     @property
     def state(self) -> np.ndarray:
@@ -620,7 +603,6 @@ class AnesthesiaMachinePlant:
         the ODE right-hand side and for the live schematic).  Molar flows in mol/s.
         """
         c, lung = self.circuit, self.patient
-        mech = lung.mechanics
 
         n_yp, n_bel = s[I_YP], s[I_BEL]
         N_yp, N_bel = n_yp.sum(), n_bel.sum()
@@ -633,7 +615,8 @@ class AnesthesiaMachinePlant:
 
         # Patient: ONE airway-flow evaluation feeds both dV/dt and the y-piece balance
         Pmus = lung.p_muscle(t)
-        Q_lung = mech.flow(P_yp - P_ATM, Pmus, V)
+        lung.apply_agent_tone(F_alv[_IDX['agent']])
+        Q_lung, Q_k = self._lung_flow(s, P_yp - P_ATM, Pmus)
         n_lung = k_yp * Q_lung                              # + into lung, − out of lung
 
         # Ventilator driver: bellows → absorber → inspiratory valve → y-piece
@@ -650,7 +633,7 @@ class AnesthesiaMachinePlant:
 
         return dict(
             F_yp=F_yp, F_bel=F_bel, F_alv=F_alv, P_yp=P_yp, P_bel=P_bel, V=V, u=u, Pmus=Pmus,
-            Q_lung=Q_lung, n_lung=n_lung, drv_out=drv_out, drv_in=drv_in,
+            Q_lung=Q_lung, Q_k=Q_k, n_lung=n_lung, drv_out=drv_out, drv_in=drv_in,
             co2_removed=co2_removed, removal=removal,
             n_exp=k_yp * c.exp_limb.q(P_yp, P_bel),
             n_sp=c.spill_valve.q(P_bel, c.scavenger_node.pressure) * P_bel / (R_GAS * c.bellows.temperature),
@@ -673,6 +656,9 @@ class AnesthesiaMachinePlant:
                     - n_lk * (F_yp if n_lk > 0.0 else _AIR_F))
         ds[I_BEL] = f['n_exp'] * F_yp - f['drv_out'] - f['n_sp'] * F_bel + f['n_np'] * _AIR_F
         ds[I_V] = f['Q_lung']
+        ds[I_VR] = 0.0
+        if f['Q_k'] is not None:
+            ds[I_VR.start:I_VR.start + len(f['Q_k'])] = f['Q_k']
 
         # Alveolar composition: inspired gas mixes in; expiration leaves fractions unchanged
         N_alv = (P_ATM + mech.elastic_pressure(V) - f['Pmus']) * (lung.frc + V) / (R_GAS * T_BODY)
@@ -682,6 +668,12 @@ class AnesthesiaMachinePlant:
         ds[I_ALV] = (max(n_lung, 0.0) * (F_yp - F_alv)
                      + VCO2_PROD_MOL_S * (_E_CO2 - F_alv)
                      - vo2 * (_E_O2 - F_alv)) / N_alv
+        if lung.pk is not None:
+            dF_t, uptake = lung.pk.derivatives(F_alv[_IDX['agent']], s[I_PK], N_alv * R_GAS * T_BODY / (lung.frc + V))
+            ds[I_PK] = dF_t
+            ds[I_ALV] -= uptake * (_E_AGENT - F_alv) / N_alv
+        else:
+            ds[I_PK] = 0.0
 
         ds[I_U] = (self._u_cmd - f['u']) / self.valve_tau_s if self.valve_tau_s > 0.0 else 0.0
         ds[I_ABS] = f['co2_removed']
@@ -696,7 +688,7 @@ class AnesthesiaMachinePlant:
         exactly the quantities the solver uses (for visualisation / inspection).
         Volumetric flows are reported in L/min at ambient conditions (P_atm, T_room).
         """
-        s, f = self._state, self._branch_flows(self.t, self._state)
+        f = self._branch_flows(self.t, self._state)
         lpm = cc.m3s_to_lpm(R_GAS * T_ROOM / P_ATM)          # mol/s → L/min (ambient)
         comp = lambda F: {c: float(F[i]) for i, c in enumerate(SPECIES)}
         n_lung, n_lk = f['n_lung'], f['n_lk']
@@ -803,11 +795,12 @@ class AnesthesiaMachinePlant:
         F_yp = s[I_YP] / s[I_YP].sum()
         F_alv = s[I_ALV]
         P_alv = mech.elastic_pressure(V) - Pmus
+        lung.apply_agent_tone(F_alv[_IDX['agent']])
         return {k: float(v) for k, v in {
             'time_s':                  self.t,
             'Paw_cmh2o':               cc.pa_to_cmh2o(P_yp - P_ATM),
             'Paw_pa':                  P_yp - P_ATM,
-            'flow_lpm':                cc.m3s_to_lpm(mech.flow(P_yp - P_ATM, Pmus, V)),
+            'flow_lpm':                cc.m3s_to_lpm(self._lung_flow(s, P_yp - P_ATM, Pmus)[0]),
             'lung_vol_ml':             cc.m3_to_ml(V),
             'Palv_cmh2o':              cc.pa_to_cmh2o(P_alv),
             'Pmus_cmh2o':              cc.pa_to_cmh2o(Pmus),
@@ -815,6 +808,7 @@ class AnesthesiaMachinePlant:
             'co2_pct':                 F_alv[_IDX['CO2']] * 100.0,
             'etco2_mmhg':              F_alv[_IDX['CO2']] * (P_ATM + P_alv) * 7.50062e-3,
             'agent_pct':               F_alv[_IDX['agent']] * 100.0,
+            'agent_yp_pct':            F_yp[_IDX['agent']] * 100.0,      # gas-analyzer sample point
             'n2o_pct':                 F_alv[_IDX['N2O']] * 100.0,
             'fao2':                    F_alv[_IDX['O2']],
             'fio2_inspired':           F_yp[_IDX['O2']],

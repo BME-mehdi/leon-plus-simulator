@@ -16,13 +16,18 @@ import numpy as np
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtCore, QtWidgets
 
+from airway_tree import AirwayTree, TreeMechanics
+from airway_view import TwinPage
+from anesthetic import AgentPK, Perfusion
 from circuit_schematic import CircuitSchematic
 from components import AnesthesiaMachinePlant, SimulationError
+from digital_twin import Demographics, DigitalTwin, VirtualLeonLink
+from patient_lung import PatientLungModel, RegionalMechanics
 from leon_control import (AnesthesiaControlSystem, PlantActuatorInterface, PlantSensorInterface,
                           compute_monitoring)
 
 MODES = ["MAN/SPONT", "VCV", "SIMV", "PCV", "S-PCV", "PSV", "HLM", "MON"]
-TABS = ["Curves", "Schematic", "Trend Curves", "Trend Tab", "Alarm log", "Option"]
+TABS = ["Curves", "Schematic", "Trend Curves", "Trend Tab", "Alarm log", "Option", "Twin"]
 TREND_COLUMNS = ['Time', 'Mode', 'Ppeak', 'PEEP', 'Pmean', 'VTe', 'MV', 'Freq', 'Cstat', 'Resist',
                  'FiO2 %', 'etCO2', 'MAC']
 SEVO_MAC_PCT = 2.05     # adult (≈40 y) MAC of sevoflurane, vol %
@@ -225,6 +230,10 @@ class LeonVentilatorWindow(QtWidgets.QMainWindow):
         opt_layout.addWidget(flush_btn)
         opt_layout.addStretch()
         self.pages.addWidget(opt_page)
+
+        # Page 6 — lung digital twin (3D airway tree)
+        self.twin_page = TwinPage()
+        self.pages.addWidget(self.twin_page)
 
         # Bottom Controls
         bottom_panel = QtWidgets.QFrame()
@@ -499,8 +508,14 @@ class SimulationEngine(QtCore.QObject):
         self._next_row = self.TABLE_EVERY_S
         self._log_seen = 0
         self._alarms = []
+        self.twin = None                       # DigitalTwin once a twin patient is connected
+        self.link = VirtualLeonLink(self.plant)
+        self._n_steps = 0
+        self._C = 50.0
+        self._breath_volume_ml = 0.0
 
         self.leon_win = LeonVentilatorWindow()
+        self.leon_win.twin_page.enable_requested.connect(self.on_twin_enable)
         self.leon_win.settings_changed.connect(self.on_leon_settings_changed)
         self.leon_win.alarm_reset_requested.connect(self.on_alarm_reset)
         self.leon_win.o2_flush.connect(self.plant.activate_o2_flush)
@@ -531,7 +546,13 @@ class SimulationEngine(QtCore.QObject):
 
         # Patient and gas supply are physical inputs of the plant, not firmware settings
         patient = self.plant.patient
-        patient.set_mechanics(settings['R_cmh2o_s_l'], settings['C_ml_cmh2o'])
+        self._C = settings['C_ml_cmh2o']
+        if self.twin is None:
+            patient.set_mechanics(settings['R_cmh2o_s_l'], self._C)
+        else:   # twin patient: R comes from the airway tree and its tone, only C follows the slider
+            m = patient.mechanics
+            patient.set_tree_mechanics(m.with_compliance(self._C), patient.tone0, patient.pk)
+            self.plant.resync_regions()
         effort, rate = settings['effort_cmh2o'], settings['effort_rate_bpm']
         e = patient.effort
         if effort <= 0:
@@ -547,6 +568,38 @@ class SimulationEngine(QtCore.QObject):
         q_o2 = min(rest, max(0.0, (fio2 * fgf - 0.21 * rest) / 0.79))
         self.plant.mixer.set_flows(q_o2, q_n2o, rest - q_o2)
         self.plant.vaporizer.set_agent_concentration(settings['sevo_pct'])
+
+    @QtCore.pyqtSlot(dict)
+    def on_twin_enable(self, d):
+        """Hidden simulated patient sized like the entered demographics, plus a twin that sees only the link."""
+        demo = Demographics(d['height_cm'], d['sex'], d['age'], d['weight_kg'])
+        patient, page = self.plant.patient, self.leon_win.twin_page
+        pk = AgentPK(Perfusion(demo.weight_kg), age=demo.age)
+        ct_case = d.get('ct_case')
+        if ct_case is not None:       # doctor-confirmed CT: patient-specific 3D anatomy
+            from patient_ct import PatientCTLungModel
+            model = ct_case.geometry or PatientCTLungModel(ct_case)
+            ct_case.geometry = model
+            model.set_demographics(demo.height_cm, demo.sex, demo.age)
+            tree = AirwayTree(demo.height_cm, demo.sex, demo.age)
+            patient.frc = model.frc_l * 1e-3
+            patient.set_tree_mechanics(TreeMechanics(tree, self._C, frc_l=model.frc_l), d['tone0'], pk)
+            self.twin = DigitalTwin(demo, frc_l=model.frc_l * 1e-3)
+            page.set_ct_tree(model, tree)
+        elif d['case'] is not None:   # doctor-confirmed X-ray: patient-specific regional lung
+            lung = PatientLungModel(d['case'].lung_image(), demo.height_cm, demo.sex, demo.age)
+            patient.frc = lung.frc_l * 1e-3
+            patient.set_tree_mechanics(RegionalMechanics(lung, self._C), d['tone0'], pk)
+            self.twin = DigitalTwin(demo, lung=lung)
+            page.set_patient_tree(lung, d['case'])
+        else:
+            tree = AirwayTree(demo.height_cm, demo.sex, demo.age)
+            patient.frc = tree.frc_l * 1e-3
+            patient.set_tree_mechanics(TreeMechanics(tree, self._C), d['tone0'], pk)
+            self.twin = DigitalTwin(demo)
+            page.set_population_tree(tree)
+        self.plant.resync_regions()
+        self._breath_volume_ml = 0.0
 
     @QtCore.pyqtSlot()
     def on_alarm_reset(self):
@@ -568,7 +621,14 @@ class SimulationEngine(QtCore.QObject):
                 print(e)
                 return
             self.sim_t += dt
+            self._n_steps += 1
+            # Integrate the ventilator's measured airway flow since end expiration.
+            # Positive flow is inspiration; reverse flow returns the estimate to zero.
             s = self.plant.get_states()
+            self._breath_volume_ml = max(
+                0.0, self._breath_volume_ml + s['flow_lpm'] * dt * (1000.0 / 60.0))
+            if self.twin is not None and self._n_steps % 4 == 0:
+                self.twin.update(self.link.read())
             self.buf['t'].append(self.sim_t)
             self.buf['paw'].append(s['Paw_cmh2o'])
             self.buf['flow'].append(s['flow_lpm'])
@@ -581,12 +641,16 @@ class SimulationEngine(QtCore.QObject):
         self.leon_win.update_monitoring(mon)
         mac = s['agent_pct'] / SEVO_MAC_PCT + s['n2o_pct'] / N2O_MAC_PCT
         self.leon_win.update_gas(s, self.plant.mixer.flows_lpm, mac)
-        self.leon_win.set_alarm_banner(self._alarms)
+        twin_alerts = self.twin.est.get('alerts', []) if self.twin is not None else []
+        self.leon_win.set_alarm_banner(self._alarms + [f"Twin (advisory): {a}" for a in twin_alerts])
         if self.leon_win.pages.currentWidget() is self.leon_win.schematic:
             now = time.perf_counter()
             self.leon_win.schematic.update_from(self.plant.circuit_snapshot(),
                                                 min(now - getattr(self, '_last_frame', now), 0.1))
             self._last_frame = now
+        elif self.leon_win.pages.currentWidget() is self.leon_win.twin_page and self.twin is not None:
+            self.leon_win.twin_page.update_breathing(self._breath_volume_ml, self.twin)
+            self.leon_win.twin_page.update_from(self.twin, self.plant.patient.mechanics)
 
         log = self.control_sys.alarm_mgr.log
         for t, msg, event in log[self._log_seen:]:
@@ -614,6 +678,9 @@ class SimulationEngine(QtCore.QObject):
 
 
 def main():
+    # pyqtgraph caches OpenGL shader programs globally. Share GL contexts across
+    # the main Twin view and the modal CT review view so line shaders remain valid.
+    QtCore.QCoreApplication.setAttribute(QtCore.Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QtWidgets.QApplication(sys.argv)
     engine = SimulationEngine()
     engine.start()

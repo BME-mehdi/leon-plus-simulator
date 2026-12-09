@@ -26,7 +26,7 @@ from components import (AnesthesiaMachinePlant, I_LUNG, I_V, I_YP, SimulationErr
 from leon_control import compute_monitoring
 from leon_plant import run_simulation
 from lung import LungMechanics
-from respiratory_lab import (LungLab, harmonic_fit, identify, multisine, numeric_frequency_response,
+from respiratory_lab import (LungLab, identify, multisine, numeric_frequency_response,
                              pulse, sine, step)
 from utils import cc
 
