@@ -5,6 +5,8 @@ inspired by the Löwenstein LEON PLUS. The ventilator firmware, the circle breat
 the patient's lungs are solved together as one coupled system of ODEs. Every value on screen is
 computed from those equations; nothing is replayed from recorded data.
 
+![LEON PLUS front panel with pressure, flow and volume curves](rapport/leon_gui_curves.png)
+
 > **Status:** training and research simulator. The implementation is verified against
 > analytical solutions and conservation laws (101 automated tests, plus the Julia parity check). It has **not** been
 > validated against real patients or test-lung measurements and is not medical-device software.
